@@ -216,7 +216,7 @@ export function Jardin({ event, code, guest, preview }: TemplateProps) {
           <footer className="jd-footer">
             <div className="jd-footer-art"><Branch className="jd-br-s" leaves={6} variant={1} /><Branch className="jd-br-s" leaves={6} variant={0} flip /></div>
             {c.footer.monogram && <p className="jd-mono">{c.footer.monogram}</p>}
-            {c.footer.line && <p className="jd-eyebrow">{c.footer.line}</p>}
+            {c.footer.line && <p className="jd-eyebrow"><Lines text={c.footer.line} /></p>}
           </footer>
         )}
       </div>

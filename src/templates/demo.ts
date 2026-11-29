@@ -33,9 +33,18 @@ const content = contentSchema.parse({
       { time: "9:30 PM", label: "Primer baile" }, { time: "10:00 PM", label: "Fiesta" },
     ],
   },
-  dress_code: { enabled: true, body: "Formal. Te recomendamos calzado cómodo: la recepción es en jardín.", quote: "Lo más importante es que te sientas increíble y listo para celebrar." },
+  dress_code: { enabled: true, label: "Formal", body: "Te recomendamos calzado cómodo: la recepción es en jardín.", quote: "", reserved: [{ name: "Blanco", color: "#FFFFFF" }, { name: "Marfil", color: "#F1EBDD" }] },
   gifts: { enabled: true, body: "Tenerte cerca es nuestro mejor regalo. Si deseas tener un detalle con nosotros, aquí está nuestra mesa de regalos.", button_label: "Ver mesa de regalos", url: "https://example.com" },
   lodging: { enabled: true, items: [{ name: "Hotel Centro Histórico", address: "A 10 minutos del jardín" }, { name: "Posada del Volcán", address: "A 15 minutos del jardín" }] },
+  trivia: {
+    enabled: true, title: "¿Cuánto nos conoces?",
+    items: [
+      { q: "¿Dónde nos conocimos?", correct: "En una fiesta de amigos", wrong: ["En la universidad", "En el trabajo"], note: "Fue en la fiesta de un amigo en común. Ella llegó tarde." },
+      { q: "¿Quién dio el primer paso?", correct: "Ella", wrong: ["Él", "Los dos a la vez"], note: "Ella mandó el primer mensaje. Él tardó tres días en contestar." },
+      { q: "¿A dónde fue nuestro primer viaje?", correct: "Oaxaca", wrong: ["Cancún", "Mazatlán"], note: "Oaxaca, con mezcal y mucha lluvia." },
+      { q: "¿Cómo fue la propuesta?", correct: "En casa, con cena", wrong: ["En la playa", "En un concierto"], note: "En casa, con la cena quemada. Dijo que sí igual." },
+    ],
+  },
   faq: {
     enabled: true,
     items: [
@@ -49,7 +58,7 @@ const content = contentSchema.parse({
 });
 
 export const demoGuest: Guest = {
-  name: "Familia Pérez", passes: 3, attending: null, confirmedCount: null, message: null,
+  name: "Familia Pérez", passes: 3, attending: null, confirmedCount: null, message: null, trivia: null,
   members: [
     { id: "d1", name: "Ana Pérez", attending: null, diet: [], allergies: null },
     { id: "d2", name: "Luis Pérez", attending: null, diet: [], allergies: null },

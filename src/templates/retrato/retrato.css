@@ -14,15 +14,17 @@
 .rt-names{font-family:var(--tpl-names,var(--tpl-display,var(--display))),cursive!important;font-weight:400!important;text-transform:none;font-size:clamp(48px,15vw,112px);line-height:1;letter-spacing:0!important;margin:0!important;text-shadow:0 2px 30px rgba(0,0,0,.35)}
 .rt-names span{display:block}
 /* Entrada de la portada: del desenfoque a la nitidez, por capas */
-.rt-top,.rt-names span,.rt-date,.rt-place{animation:rt-focus 1.7s ease-out both}
+.rt-top,.rt-names span,.rt-date,.rt-place{animation:rt-focus 1.7s ease-out backwards} /* "backwards" (no "both"): al terminar no se queda aplicado ningún filtro, que dejaba el texto fino algo borroso */
 .rt-top{animation-delay:.2s}
 .rt-names span:nth-child(1){animation-delay:.5s}.rt-names span:nth-child(2){animation-delay:.7s}.rt-names span:nth-child(3){animation-delay:.9s}
 .rt-date{animation-delay:1.4s}.rt-place{animation-delay:1.6s}
+/* El botón de música (esquina inferior derecha) entra junto con lo demás */
+.t-retrato .mp-toggle{animation:rt-focus 1.7s ease-out 2.2s backwards}
 /* Botones y flecha de la portada: misma entrada. "backwards" (no "both") para no pisar el hover al terminar */
 .rt-hero .mp-pill,.rt-hero .rt-btn,.rt-scroll{animation:rt-focus 1.7s ease-out backwards}
 .rt-hero .mp-pill{animation-delay:1.9s}.rt-hero .rt-btn{animation-delay:2.1s}.rt-scroll{animation-delay:2.4s}
 .rt-names .rt-conn{font-size:.55em;line-height:1.1;margin-block:.05em}
-@keyframes rt-focus{from{opacity:0;filter:blur(16px);transform:scale(1.08)}to{opacity:1;filter:blur(0);transform:none}}
+@keyframes rt-focus{from{opacity:0;filter:blur(16px);transform:scale(1.08)}to{opacity:1;filter:none;transform:none}}
 .rt-kicker{margin:22px 0 0;font-size:clamp(34px,7vw,52px);line-height:1.1}
 .rt-place,.rt-date{font-family:var(--tpl-names,var(--tpl-body,var(--body))),sans-serif;font-weight:400;text-transform:none;letter-spacing:.04em;text-align:center}
 .rt-date{margin:14px 0 0;font-family:var(--tpl-date,var(--tpl-names,var(--tpl-body,var(--body)))),sans-serif;font-size:clamp(15px,3.8vw,22px);line-height:1.2}
@@ -38,11 +40,11 @@
 
 /* ── Secciones ── */
 .rt-sec{padding-block:72px;text-align:center}
-.rt-welcome{background:var(--accent);color:#fff}
-.t-retrato .rt-welcome .rt-eyebrow,.t-retrato .rt-welcome h2,.t-retrato .rt-welcome h2 em,.t-retrato .rt-welcome .rt-text,.t-retrato .rt-welcome .rt-quote{color:#fff}
+.rt-welcome{background:var(--accent);color:var(--rt-band,var(--paper))}
+.t-retrato .rt-welcome .rt-eyebrow,.t-retrato .rt-welcome h2,.t-retrato .rt-welcome h2 em,.t-retrato .rt-welcome .rt-text,.t-retrato .rt-welcome .rt-quote{color:var(--rt-band,var(--paper))}
 .rt-wrap{max-width:680px;margin:0 auto;padding-inline:8px}
 /* Sección con foto de fondo (Regalos): la foto cubre todo el ancho, con un degradado oscuro, y el texto pasa a blanco. */
-.rt-photo-sec{position:relative;overflow:hidden;isolation:isolate;background:#2b2f26;color:#fff;padding-block:96px}
+.rt-photo-sec{position:relative;overflow:hidden;isolation:isolate;background:#1c1c1c;color:#fff;padding-block:96px}
 .rt-sec-img{object-fit:cover;z-index:-2}
 .rt-photo-sec .rt-wrap{padding-inline:26px}
 .rt-photo-sec::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(0,0,0,.4),rgba(0,0,0,.66))}
@@ -63,6 +65,7 @@
 .rt-story+.rt-story{margin-top:1.4em}
 .rt-join-top{padding-bottom:32px}.rt-join-bottom{padding-top:0}
 .t-retrato .rt-story{font-family:var(--tpl-story-body,var(--tpl-body,var(--body))),sans-serif;font-weight:100;font-size:15px}
+#historia .rt-story{text-align:justify;hyphens:auto}
 .rt-text{font-size:17px;line-height:1.8;color:var(--ink);margin:0 auto;max-width:34em}
 .rt-quote{margin:28px auto 0;max-width:30em;font-family:var(--tpl-display,var(--display));font-size:22px;line-height:1.5;color:var(--muted)}
 .rt-note{margin-top:18px!important;font-size:12px;font-weight:500;letter-spacing:.22em;text-transform:uppercase;color:var(--muted)}
@@ -74,7 +77,7 @@
 .rt-cd small{margin-top:6px;font-size:10px;font-weight:500;letter-spacing:.22em;text-transform:uppercase;color:var(--muted)}
 
 .t-retrato .rt-btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;margin-top:26px;padding:0 28px;border:1px solid var(--accent);border-radius:999px;background:transparent;color:var(--ink);font:inherit;font-size:11px;font-weight:500;letter-spacing:.24em;text-transform:uppercase;text-decoration:none;cursor:pointer;transition:background .25s,color .25s}
-.t-retrato .rt-btn:hover{background:var(--accent);color:var(--paper)}
+.t-retrato .rt-btn:hover{background:var(--ink);color:var(--paper)}
 .t-retrato .rt-btn-light{border-color:#fff;color:#fff}
 .t-retrato .rt-btn-light:hover{background:#fff;color:#111}
 
@@ -83,29 +86,64 @@
 .rt-gallery li{flex:0 0 min(72vw,300px);scroll-snap-align:center;overflow:hidden;background:var(--card)}
 .rt-gallery img{width:100%;aspect-ratio:4/5;object-fit:cover;display:block}
 
-/* ── Itinerario: hora | línea | actividad ── */
-.rt-schedule{position:relative;list-style:none;margin:0 auto;padding:0;max-width:440px;text-align:left}
-/* Un solo trazo: una línea fina vertical al centro de la página, con un punto por actividad; la hora queda a la izquierda de la línea y la actividad a la derecha. */
-.rt-schedule::before,.rt-schedule::after{content:"";position:absolute;left:47%;top:0;width:1px}
-.rt-schedule::before{bottom:0;background:var(--line)}
-/* La línea que se dibuja encima (su largo lo fija schedule.tsx con --draw al desplazarse). */
-.rt-schedule::after{height:var(--draw,0px);background:var(--accent);opacity:.75}
-.rt-schedule li{position:relative;margin-left:47%;padding:11px 0 11px 22px}
-.rt-schedule li::before{content:"";position:absolute;left:-3px;top:21px;width:5px;height:5px;border-radius:50%;background:var(--accent)}
-.rt-schedule .rt-time{position:absolute;right:calc(100% + 20px);top:12px;margin:0;white-space:nowrap;font-family:var(--tpl-date,var(--tpl-names,var(--tpl-body,var(--body)))),sans-serif;font-weight:400;font-size:19px;line-height:1.2;color:var(--accent)}
-.rt-schedule li>span:last-child{font-family:var(--tpl-story-body,var(--tpl-body,var(--body))),sans-serif;font-weight:100;font-size:15px;line-height:1.6;color:var(--ink)}
-/* Entrada de cada actividad cuando la línea llega a ella (solo con JavaScript y sin "reducir movimiento"). */
+/* ── Itinerario: la actividad protagonista ── */
+/* Lista centrada: la actividad en grande con la fuente de los nombres y la hora pequeña arriba, en mayúsculas espaciadas. */
+.rt-schedule{position:relative;list-style:none;margin:0 auto;padding:0;max-width:30em;text-align:center}
+.rt-schedule li{padding:15px 0}
+.rt-schedule .rt-time{display:block;margin:0;font-family:var(--tpl-body,var(--body)),sans-serif;font-size:10.5px;font-weight:400;letter-spacing:.3em;text-transform:uppercase;color:var(--muted)}
+.rt-schedule li>span:last-child{display:block;margin-top:4px;font-family:var(--tpl-names,var(--tpl-display,var(--display))),serif;font-weight:400;font-size:clamp(22px,6.4vw,28px);line-height:1.2;color:var(--ink)}
+/* Entrada de cada actividad al llegar a ella al desplazarse (solo con JavaScript y sin "reducir movimiento"). */
 .rt-schedule[data-anim] .rt-time,.rt-schedule[data-anim] li>span:last-child{opacity:0;filter:blur(14px);transform:scale(1.07);transition:opacity .9s ease-out,filter .9s ease-out,transform .9s ease-out}
-.rt-schedule[data-anim] .rt-time{transition-delay:.1s}.rt-schedule[data-anim] li>span:last-child{transition-delay:.2s}
+.rt-schedule[data-anim] li>span:last-child{transition-delay:.12s}
 .rt-schedule[data-anim] li.on .rt-time,.rt-schedule[data-anim] li.on>span:last-child{opacity:1;filter:blur(0);transform:none}
-.rt-schedule[data-anim] li::before{transform:scale(0);transition:transform .45s cubic-bezier(.3,1.6,.5,1)}
-.rt-schedule[data-anim] li.on::before{transform:scale(1)}
+
+/* ── Trivia: una pregunta a la vez ── */
+.rt-trivia{max-width:26em;margin:0 auto}
+.rt-trivia-sub{margin:0 0 22px;font-family:var(--tpl-story,var(--tpl-display,var(--display))),cursive;font-size:clamp(28px,8vw,34px);line-height:1.3;color:var(--ink)}
+.rt-trivia-dots{display:flex;justify-content:center;gap:8px;margin-bottom:22px}
+.rt-trivia-dots i{width:7px;height:7px;border-radius:50%;background:var(--line)}
+.rt-trivia-dots i.on{background:var(--accent)}.rt-trivia-dots i.done{background:var(--ink)}
+.rt-trivia-q{margin:0 0 20px;font-family:var(--tpl-names,var(--tpl-display,var(--display))),serif;font-size:clamp(22px,6.2vw,26px);line-height:1.25;color:var(--ink)}
+.rt-trivia-q .rt-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.rt-trivia-ans{display:grid;gap:10px}
+.rt-trivia-ans button{font:inherit;font-family:var(--tpl-story-body,var(--tpl-body,var(--body))),sans-serif;font-weight:100;font-size:16px;color:var(--ink);background:none;border:1px solid var(--line);padding:13px 14px;cursor:pointer;transition:background .2s,border-color .2s,color .2s}
+.rt-trivia-ans button:hover:not(:disabled){border-color:var(--accent)}
+.rt-trivia-ans button:disabled{cursor:default}
+.rt-trivia-ans button.ok{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.rt-trivia-ans button.ko{border-color:var(--err,#9A3B2E);color:var(--err,#9A3B2E);text-decoration:line-through}
+.rt-trivia-note{margin:16px 0 0;min-height:3em;font-family:var(--tpl-story-body,var(--tpl-body,var(--body))),sans-serif;font-weight:100;font-size:15px;line-height:1.55;color:var(--muted)}
+.rt-trivia-next{margin-top:14px;font:inherit;font-size:10px;font-weight:500;letter-spacing:.24em;text-transform:uppercase;color:var(--ink);background:none;border:1px solid var(--ink);border-radius:999px;padding:12px 24px;cursor:pointer}
+.rt-trivia-ghost{border-color:var(--line);color:var(--muted)}
+.rt-trivia-score{margin:6px 0 0;font-family:var(--tpl-names,var(--tpl-display,var(--display))),serif;font-size:64px;line-height:1;color:var(--ink)}
+.rt-trivia-score small{font-size:28px;color:var(--muted)}
+.rt-trivia-msg{margin:12px 0 10px;font-family:var(--tpl-story,var(--tpl-display,var(--display))),cursive;font-size:clamp(30px,9vw,38px);line-height:1.3;color:var(--ink)}
+
+/* ── Vestimenta: etiqueta grande y colores reservados ── */
+#vestimenta .rt-head{margin-bottom:0} /* el título queda pegado a la etiqueta */
+.rt-dress-label{margin:6px 0 6px;font-family:var(--tpl-story,var(--tpl-display,var(--display))),cursive;font-size:clamp(52px,16vw,68px);line-height:1.25;color:var(--ink)}
+/* Marco doble fino, como una invitación impresa: el borde y, un poco afuera, un segundo filete */
+#vestimenta .rt-wrap{max-width:min(520px,calc(100% - 52px));padding:44px 22px 40px;border:1px solid var(--line);outline:1px solid var(--line);outline-offset:5px}
+.rt-reserved{margin-top:30px}
+.rt-reserved .rt-label{letter-spacing:.14em}
+.rt-reserved::before{content:"";display:block;width:34px;height:1px;background:var(--accent);margin:0 auto 22px}
+.rt-reserved ul{list-style:none;margin:16px 0 0;padding:0;display:flex;justify-content:center;gap:18px;flex-wrap:wrap}
+.rt-reserved li{display:flex;flex-direction:column;align-items:center;gap:8px;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.rt-reserved i{position:relative;display:block;width:42px;height:42px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}
+/* Una raya fina cruza cada círculo: son los colores que no se deben usar */
+.rt-reserved i::after{content:"";position:absolute;left:6%;right:6%;top:50%;height:1px;background:var(--err,#9A3B2E);transform:rotate(-45deg)}
+
+/* ── Hospedaje: lista limpia separada por filetes (sin tarjetas) ── */
+.rt-lodging{list-style:none;margin:0 auto;padding:0;max-width:30em}
+.rt-lodging li{padding:22px 0;border-top:1px solid var(--line)}
+.rt-lodging li:last-child{border-bottom:1px solid var(--line)}
+.rt-lodging h3{margin:0;font-family:var(--tpl-names,var(--tpl-display,var(--display))),serif;font-weight:400;font-size:clamp(22px,6.4vw,26px);line-height:1.2}
+.rt-lodging .rt-addr{margin:5px 0 0;font-family:var(--tpl-story-body,var(--tpl-body,var(--body))),sans-serif;font-weight:100;font-size:15px;line-height:1.6;color:var(--ink)}
 
 /* ── Lugares, itinerario ── */
 .rt-list{display:grid;gap:22px}
 .rt-list li{padding:28px 20px;background:var(--card);border:1px solid var(--line)}
 /* Lugar con foto de fondo: la foto cubre la tarjeta con un degradado oscuro y el texto pasa a blanco. */
-.rt-list li.rt-has-bg{position:relative;overflow:hidden;isolation:isolate;padding:44px 22px;border-color:transparent;color:#fff;background:#2b2f26}
+.rt-list li.rt-has-bg{position:relative;overflow:hidden;isolation:isolate;padding:44px 22px;border-color:transparent;color:#fff;background:#1c1c1c}
 .rt-venue-img{object-fit:cover;z-index:-2}
 .rt-list li.rt-has-bg::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(0,0,0,.32),rgba(0,0,0,.68))}
 .t-retrato .rt-list li.rt-has-bg :is(.rt-label,.rt-addr){color:rgba(255,255,255,.85)}
@@ -132,9 +170,9 @@
 /* ── Confirmación ── */
 .rt-rsvp{text-align:left}
 .t-retrato .rsvp{background:var(--card);border:1px solid var(--line);padding:30px 20px;border-radius:0}
-.t-retrato .rsvp .btn:not(.ghost){background:var(--accent);border-color:var(--accent);color:var(--paper);border-radius:999px}
+.t-retrato .rsvp .btn:not(.ghost){background:var(--ink);border-color:var(--ink);color:var(--paper);border-radius:999px}
 .t-retrato .rsvp .btn.ghost,.t-retrato .rsvp .choice button{border-radius:999px}
-.t-retrato .rsvp .choice button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--paper)}
+.t-retrato .rsvp .choice button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--paper)}
 
 /* ── Preguntas ── */
 .rt-faq-list{text-align:left}
@@ -146,5 +184,33 @@
 .rt-faq p{margin-top:10px!important;color:var(--ink);font-family:var(--tpl-story-body,var(--tpl-body,var(--body))),sans-serif;font-weight:100;font-size:14px;line-height:1.65}
 
 .rt-footer{background:var(--ink);color:var(--paper);padding:64px 16px 44px;text-align:center}
-.rt-mono{font-family:var(--tpl-display,var(--display));font-weight:300;font-size:clamp(52px,16vw,120px);line-height:1;letter-spacing:.08em;color:var(--accent);margin:0 0 16px!important}
+.rt-mono{font-family:var(--tpl-display,var(--display));font-weight:300;font-size:clamp(52px,16vw,120px);line-height:1;letter-spacing:.08em;color:color-mix(in srgb,var(--paper) 65%,var(--ink));margin:0 0 16px!important}
 .rt-footer .rt-label{color:color-mix(in srgb,var(--paper) 65%,var(--ink))}
+
+/* ── Pantalla de entrada ── */
+.rt-intro{position:fixed;inset:0;z-index:200;background:var(--paper);display:flex;align-items:center;justify-content:center;padding:0 22px;overflow:hidden}
+.rt-intro-in{display:flex;flex-direction:column;align-items:center;gap:24px;width:100%}
+.rt-intro-mono{display:block;width:min(86vw,420px);height:auto;margin:0;animation:rt-intro-focus 2.2s ease-out backwards}
+.rt-intro-names{font-family:var(--tpl-names,var(--tpl-display,var(--display))),serif;font-size:clamp(34px,9vw,52px);line-height:1.1;text-align:center;text-transform:uppercase;color:var(--ink);white-space:pre-line}
+.rt-intro-phrase{margin:0;max-width:13em;padding:.1em .3em .2em;text-align:center;font-family:var(--tpl-intro,var(--tpl-script,var(--tpl-display,var(--display)))),cursive;font-style:normal;text-transform:none;letter-spacing:0;font-size:clamp(38px,10.5vw,50px);line-height:1.3;color:var(--ink);animation:rt-intro-up 1.2s ease-out 2.7s backwards}
+.rt-intro-btn{font:inherit;font-size:10px;font-weight:500;letter-spacing:.26em;text-transform:uppercase;color:var(--ink);background:none;border:1px solid var(--ink);border-radius:999px;padding:14px 26px;cursor:pointer;animation:rt-intro-up 1s ease-out 3.9s backwards,rt-intro-ring 2.6s ease-out 5.2s infinite}
+.rt-intro-btn:disabled{cursor:default}
+/* Con video de fondo: el texto pasa a blanco sobre un velo oscuro (--ink se redefine solo dentro del intro) */
+.rt-intro.has-video{--ink:#fff;background-color:#111;background-size:cover;background-position:center}
+.rt-intro-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.rt-intro-shade{position:absolute;inset:0;background:linear-gradient(rgba(0,0,0,.35),rgba(0,0,0,.55))}
+.rt-intro-in{position:relative}
+.rt-intro.has-video .rt-intro-mono:not(.rt-intro-names),.rt-intro.is-dark .rt-intro-mono:not(.rt-intro-names){filter:brightness(0) invert(1)}
+.rt-intro-flash{position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(circle at 50% 42%,#fff 0,rgba(255,255,255,.55) 40%,rgba(255,255,255,0) 75%)}
+.rt-intro[data-phase=opening]{animation:rt-intro-out 1.2s ease-in .5s forwards;pointer-events:none}
+.rt-intro[data-phase=opening] .rt-intro-phrase,.rt-intro[data-phase=opening] .rt-intro-btn{animation:rt-intro-gone .45s ease-in forwards}
+.rt-intro[data-phase=opening] .rt-intro-flash{animation:rt-intro-flash 2s ease-in-out forwards}
+@keyframes rt-intro-focus{from{opacity:0;filter:blur(18px);transform:scale(1.1)}to{opacity:1;filter:none;transform:none}}
+@keyframes rt-intro-up{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes rt-intro-ring{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--ink) 35%,transparent)}70%,100%{box-shadow:0 0 0 14px transparent}}
+@keyframes rt-intro-gone{to{opacity:0}}
+@keyframes rt-intro-flash{0%{opacity:0}30%{opacity:1}100%{opacity:0}}
+@keyframes rt-intro-out{to{opacity:0;filter:blur(14px);transform:scale(1.1);visibility:hidden}}
+/* Mientras el intro está visible, los textos de la portada esperan para entrar con su animación */
+.rt-intro-wait .rt-top,.rt-intro-wait .rt-names span,.rt-intro-wait .rt-date,.rt-intro-wait .rt-place,.rt-intro-wait .rt-hero .rt-btn,.rt-intro-wait .rt-scroll,.rt-intro-wait .mp-toggle{animation:none;opacity:0}
+@media (prefers-reduced-motion:reduce){.rt-intro *{animation:none!important}.rt-intro-wait .rt-top,.rt-intro-wait .rt-names span,.rt-intro-wait .rt-date,.rt-intro-wait .rt-place,.rt-intro-wait .rt-hero .rt-btn,.rt-intro-wait .rt-scroll,.rt-intro-wait .mp-toggle{opacity:1}}

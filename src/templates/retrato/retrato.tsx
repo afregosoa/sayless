@@ -2,19 +2,37 @@ import Image from "next/image";
 import { AddToCalendar } from "@/components/add-to-calendar";
 import { Countdown } from "@/components/countdown";
 import { Reveal } from "@/components/landing/reveal";
-import { mediaUrl } from "@/lib/event-content";
+import { mediaUrl, videoUrl } from "@/lib/event-content";
+import { triviaItems } from "@/lib/trivia";
+import { DEFAULT_THEME } from "@/lib/event-starter";
 import { galleryImages, heroImage, Lines, mapsHref, MusicSlot, on, RsvpSlot } from "../shared";
 import type { TemplateProps } from "../types";
 import "../reset.css";
 import "./retrato.css";
 import { retratoFonts } from "./fonts";
+import { Intro } from "./intro";
 import { Schedule } from "./schedule";
+import { Trivia } from "./trivia";
 import { VenueImage } from "./venue-image";
 
-function Section({ id, eyebrow, title, className, bg, children }: { id?: string; className?: string; eyebrow?: string; title?: React.ReactNode; bg?: string | null; children: React.ReactNode }) {
+// Color del texto sobre la banda de acento: el del fondo o el del texto si se leen bien (contraste ≥ 3); si no, uno más oscuro o más claro.
+const channel = (h: string, i: number) => parseInt(h.slice(1 + i * 2, 3 + i * 2), 16);
+const luminance = (h: string) => {
+  const [r, g, b] = [0, 1, 2].map((i) => { const v = channel(h, i) / 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+const contrast = (a: string, b: string) => { const [x, y] = [luminance(a), luminance(b)]; return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+const mixHex = (a: string, b: string, t: number) => "#" + [0, 1, 2].map((i) => Math.round(channel(a, i) * (1 - t) + channel(b, i) * t).toString(16).padStart(2, "0")).join("");
+function bandText(p: { paper: string; ink: string; accent: string }) {
+  for (const c of [p.paper, p.ink]) if (contrast(c, p.accent) >= 3) return c;
+  const dark = mixHex(p.paper, "#000000", 0.6), light = mixHex(p.paper, "#ffffff", 0.85);
+  return contrast(dark, p.accent) >= contrast(light, p.accent) ? dark : light;
+}
+
+function Section({ id, eyebrow, title, className, style, bg, children }: { id?: string; className?: string; style?: React.CSSProperties; eyebrow?: string; title?: React.ReactNode; bg?: string | null; children: React.ReactNode }) {
   return (
     <Reveal>
-      <section id={id} className={`rt-sec${bg ? " rt-photo-sec tpl-bleed" : ""}${className ? ` ${className}` : ""}`} aria-labelledby={id && title ? `${id}-h` : undefined}>
+      <section id={id} style={style} className={`rt-sec${bg ? " rt-photo-sec tpl-bleed" : ""}${className ? ` ${className}` : ""}`} aria-labelledby={id && title ? `${id}-h` : undefined}>
         {bg && <Image className="rt-sec-img" src={bg} alt="" fill sizes="100vw" />}
         <div className="rt-wrap">
           {(eyebrow || title) && (
@@ -50,8 +68,19 @@ export function Retrato({ event, code, guest, preview }: TemplateProps) {
   const joined = showStory && photos.length > 0; // historia y galería van pegadas
   const bg = (image?: string) => event.demo?.venue ?? (image ? mediaUrl(image) : null); // foto de fondo de cada lugar
 
+  // Solo cuentan las preguntas completas: con enunciado, respuesta correcta y al menos una incorrecta.
+  const trivia = triviaItems(c);
+
+  // Pantalla de entrada: en la vista previa del editor solo se muestra al pedirlo ("Probar la entrada"); en las demos de la galería no.
+  const intro = on(c.intro) && !event.demo ? c.intro : null;
+  const names = parts.filter((p) => !p.connector).map((p) => p.text).join(" & ");
+
   return (
-    <div className={`tpl t-retrato ${retratoFonts}`}>
+    <div className={`tpl t-retrato ${retratoFonts}${intro && !preview ? " rt-intro-wait" : ""}`}>
+      {intro && (
+        <Intro monogram={intro.monogram ? mediaUrl(intro.monogram) : null} video={intro.video ? videoUrl(intro.video) : null} poster={intro.poster ? mediaUrl(intro.poster) : null} names={names} phrase={intro.phrase} button={intro.button_label || "Toca para abrir"}
+          hasMusic={!!on(c.music) && !!c.music?.path} preview={!!preview} />
+      )}
       <header id="inicio" className={`rt-hero tpl-bleed${photo ? " has-photo" : ""}`}>
         {photo && <Image className="rt-hero-img" src={photo} alt={c.hero.image_alt} fill sizes="100vw" priority />}
         <div className="rt-hero-in">
@@ -59,7 +88,7 @@ export function Retrato({ event, code, guest, preview }: TemplateProps) {
           <h1 className="rt-names">{parts.map((p, i) => <span key={i} className={p.connector ? "rt-conn" : undefined}>{p.text}</span>)}</h1>
           {c.hero.date_label && <p className="rt-date">{c.hero.date_label}</p>}
           {c.hero.subtitle && <p className="rt-place">{c.hero.subtitle}</p>}
-          <MusicSlot event={event} preview={preview} cover={false} autoOnScroll />
+          <MusicSlot event={event} preview={preview} cover={false} autoOnScroll floating />
           {event.calendar && <AddToCalendar cal={event.calendar} slug={event.slug} className="rt-btn rt-btn-light" />}
         </div>
         <a className="rt-scroll" href="#bienvenida" aria-label="Seguir"><span /></a>
@@ -84,7 +113,7 @@ export function Retrato({ event, code, guest, preview }: TemplateProps) {
       )}
 
       {on(c.welcome) && (
-        <Section id="bienvenida" className="rt-welcome" eyebrow={c.welcome.eyebrow} title={<><Lines text={c.welcome.heading} />{c.welcome.heading_script && <> <em>{c.welcome.heading_script}</em></>}</>}>
+        <Section id="bienvenida" className="rt-welcome" style={{ ["--rt-band" as string]: bandText({ ...DEFAULT_THEME.light, ...event.theme.light } as { paper: string; ink: string; accent: string }) }} eyebrow={c.welcome.eyebrow} title={<><Lines text={c.welcome.heading} />{c.welcome.heading_script && <> <em>{c.welcome.heading_script}</em></>}</>}>
           {c.welcome.body && <p className="rt-text">{c.welcome.body}</p>}
           {c.welcome.quote && <blockquote className="rt-quote">{c.welcome.quote}</blockquote>}
         </Section>
@@ -122,8 +151,17 @@ export function Retrato({ event, code, guest, preview }: TemplateProps) {
 
       {on(c.dress_code) && (
         <Section id="vestimenta" title="Vestimenta">
+          {c.dress_code.label && <p className="rt-dress-label">{c.dress_code.label}</p>}
           {c.dress_code.body && <p className="rt-text rt-story">{c.dress_code.body}</p>}
           {c.dress_code.quote && <blockquote className="rt-quote">{c.dress_code.quote}</blockquote>}
+          {c.dress_code.reserved.length > 0 && (
+            <div className="rt-reserved">
+              <p className="rt-label">Por favor, evita estos colores</p>
+              <ul>
+                {c.dress_code.reserved.map((r, i) => <li key={i}><i style={{ background: r.color }} />{r.name && <span>{r.name}</span>}</li>)}
+              </ul>
+            </div>
+          )}
         </Section>
       )}
 
@@ -136,7 +174,7 @@ export function Retrato({ event, code, guest, preview }: TemplateProps) {
 
       {on(c.lodging) && c.lodging.items.length > 0 && (
         <Section id="hospedaje" title="Hospedaje">
-          <ul className="rt-list">
+          <ul className="rt-lodging">
             {c.lodging.items.map((h, i) => (
               <li key={i}><h3>{h.name}</h3>{h.address && <p className="rt-addr">{h.address}</p>}{h.map_query && <a className="rt-link" href={mapsHref(h.map_query)} target="_blank" rel="noopener">Cómo llegar</a>}</li>
             ))}
@@ -147,6 +185,12 @@ export function Retrato({ event, code, guest, preview }: TemplateProps) {
       <Section id="rsvp" eyebrow={event.deadlineLabel && event.status === "published" ? `Confirma antes del ${event.deadlineLabel}` : undefined} title={<>¿Nos <em>acompañas?</em></>}>
         <div className="rt-rsvp"><RsvpSlot event={event} code={code} guest={guest} /></div>
       </Section>
+
+      {trivia.length > 0 && (
+        <Section id="trivia" title="Trivia">
+          <Trivia items={trivia} subtitle={c.trivia?.title || "¿Cuánto nos conoces?"} slug={event.slug} code={guest ? code : undefined} played={guest?.trivia} save={!preview && !event.demo} />
+        </Section>
+      )}
 
       {on(c.faq) && c.faq.items.length > 0 && (
         <Section id="preguntas" title="Preguntas">
@@ -161,7 +205,7 @@ export function Retrato({ event, code, guest, preview }: TemplateProps) {
       {c.footer && (
         <footer className="rt-footer tpl-bleed">
           {c.footer.monogram && <p className="rt-mono">{c.footer.monogram}</p>}
-          {c.footer.line && <p className="rt-label">{c.footer.line}</p>}
+          {c.footer.line && <p className="rt-label"><Lines text={c.footer.line} /></p>}
         </footer>
       )}
     </div>

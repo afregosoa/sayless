@@ -3,6 +3,7 @@
 import { getCurrentUser } from "@/lib/auth";
 import { getPublicEvent } from "@/lib/events";
 import { findGuest, RateLimitedError } from "@/lib/guests";
+import { triviaItems } from "@/lib/trivia";
 import { rsvpSchema, type Guest } from "@/lib/rsvp-schema";
 import { supabaseAdmin } from "@/lib/supabase-server";
 import { supabaseUser } from "@/lib/supabase/server";
@@ -21,8 +22,8 @@ export async function lookupGuest(slug: string, code: string): Promise<Guest | n
     throw e;
   }
   if (!guest) return null;
-  const { name, passes, attending, confirmedCount, message, members } = guest;
-  return { name, passes, attending, confirmedCount, message, members };
+  const { name, passes, attending, confirmedCount, message, members, trivia } = guest;
+  return { name, passes, attending, confirmedCount, message, members, trivia };
 }
 
 export async function submitRsvp(
@@ -102,5 +103,26 @@ export async function recordOpen(slug: string, code: string): Promise<void> {
     await supabaseAdmin().rpc("record_guest_open", { p_guest: guest.id });
   } catch {
     /* ver nota arriba */
+  }
+}
+
+/**
+ * Guarda el resultado de la trivia del invitado. Se juega una sola vez: la base de datos solo guarda la primera vez.
+ * El navegador manda las respuestas elegidas (texto) y la puntuación la calcula el servidor.
+ */
+export async function submitTrivia(slug: string, code: string, answers: string[]): Promise<{ score: number; total: number } | null> {
+  try {
+    const event = await getPublicEvent(slug);
+    if (!event || event.status !== "published") return null;
+    const items = triviaItems(event.content);
+    if (!items.length || answers.length !== items.length || answers.some((a) => typeof a !== "string" || a.length > 300)) return null;
+    const guest = await findGuest(event.id, code);
+    if (!guest) return null;
+    if (guest.trivia) return guest.trivia; // ya jugó: se conserva el primer resultado
+    const score = items.filter((it, i) => answers[i].trim() === it.correct.trim()).length;
+    await supabaseAdmin().rpc("record_trivia", { p_guest: guest.id, p_score: score, p_total: items.length, p_answers: answers });
+    return { score, total: items.length };
+  } catch {
+    return null;
   }
 }

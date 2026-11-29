@@ -168,7 +168,7 @@ export function Moderno({ event, code, guest, preview }: TemplateProps) {
       {c.footer && (
         <footer className="md-footer tpl-bleed">
           {c.footer.monogram && <p className="md-mono">{c.footer.monogram}</p>}
-          {c.footer.line && <p className="md-label">{c.footer.line}</p>}
+          {c.footer.line && <p className="md-label"><Lines text={c.footer.line} /></p>}
         </footer>
       )}
     </div>

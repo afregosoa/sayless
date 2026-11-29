@@ -25,7 +25,7 @@ export async function findGuest(
   // El código es alfanumérico (validado), así que ilike no admite comodines.
   const { data } = await supabaseAdmin()
     .from("guests")
-    .select("id, name, passes, attending, confirmed_count, message, anonymized_at")
+    .select("id, name, passes, attending, confirmed_count, message, anonymized_at, trivia_score, trivia_total")
     .eq("event_id", eventId)
     .ilike("code", parsed.data)
     .maybeSingle();
@@ -48,5 +48,6 @@ export async function findGuest(
     confirmedCount: data.confirmed_count,
     message: data.message,
     members: members ?? [],
+    trivia: data.trivia_score !== null && data.trivia_total !== null ? { score: data.trivia_score, total: data.trivia_total } : null,
   };
 }

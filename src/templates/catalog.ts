@@ -68,9 +68,9 @@ export const TEMPLATES: Record<TemplateId, TemplateInfo> = {
     name: "Retrato",
     tagline: "La foto de los novios a pantalla completa, con sus nombres encimados",
     eventTypes: ["boda"],
-    traits: ["Portada con foto", "Nombres grandes encimados", "Verde salvia"],
+    traits: ["Portada con foto", "Nombres grandes encimados", "Marrón y crema suave"],
     theme: palette(
-      { paper: "#F3F5F0", ink: "#363739", muted: "#707173", accent: "#667050", line: "#D7D2C6", card: "#EEEEE6" },
+      { paper: "#785D47", ink: "#EFE3D8", muted: "#CFBDAE", accent: "#B49493", line: "#937D6C", card: "#816854" },
     ),
   },
 };

@@ -6,10 +6,12 @@ const VOLUME = 0.7;
 
 // Música de fondo de la invitación. Los navegadores solo dejan reproducir audio tras un toque del
 // invitado, por eso la pantalla de apertura ("Toca para abrir") es el momento natural para empezar.
-export function MusicPlayer({ src, title, label, cover, eventTitle, preview, start = 0, end, autoOnScroll }: {
+export function MusicPlayer({ src, title, label, cover, eventTitle, preview, start = 0, end, autoOnScroll, floating }: {
   src: string; title: string; label?: string; cover: boolean; eventTitle: string; preview?: boolean; start?: number; end?: number;
   /** Intenta empezar la canción en cuanto el invitado empieza a desplazarse (ver el efecto de abajo). */
   autoOnScroll?: boolean;
+  /** Sin la píldora de la portada: solo el botón redondo de pausa/play, siempre visible en la esquina inferior derecha. */
+  floating?: boolean;
 }) {
   const audio = useRef<HTMLAudioElement>(null);
   const fade = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -136,7 +138,7 @@ export function MusicPlayer({ src, title, label, cover, eventTitle, preview, sta
         </div>
       )}
 
-      <button
+      {!floating && <button
         ref={pill}
         type="button"
         className={`mp-pill${playing ? " mp-on" : ""}`}
@@ -146,9 +148,9 @@ export function MusicPlayer({ src, title, label, cover, eventTitle, preview, sta
       >
         <span className="mp-bars" aria-hidden="true"><i /><i /><i /></span>
         {playing ? "Pausar música" : (label?.trim() || "Reproduce nuestra canción")}
-      </button>
+      </button>}
 
-      {!pillVisible && !covered && (
+      {(floating || !pillVisible) && !covered && (
         <button
           type="button"
           className={`mp-toggle${playing ? " mp-on" : ""}`}

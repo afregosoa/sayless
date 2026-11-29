@@ -10,9 +10,12 @@ const httpUrl = z.url({ protocol: /^https?$/ }).max(500);
 // Solo rutas de nuestro bucket (<event_id>/<uuid>.webp): nunca URLs externas arbitrarias.
 const MEDIA_PATH = /^[0-9a-f-]{36}\/[0-9a-f-]{36}\.webp$/;
 const mediaPath = z.string().regex(MEDIA_PATH);
+const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/); // los colores ya validados se pueden inyectar en estilos
 // Música: <event_id>/<uuid>.mp3 en el bucket de audio.
 const AUDIO_PATH = /^[0-9a-f-]{36}\/[0-9a-f-]{36}\.mp3$/;
 const audioPath = z.string().regex(AUDIO_PATH);
+const VIDEO_PATH = /^[0-9a-f-]{36}\/[0-9a-f-]{36}\.mp4$/;
+const videoPath = z.string().regex(VIDEO_PATH);
 
 export const contentSchema = z.object({
   hero: z.object({
@@ -47,7 +50,11 @@ export const contentSchema = z.object({
     enabled: flag,
     items: z.array(z.object({ time: str(40), label: str(160) })).max(30).default([]),
   }).optional(),
-  dress_code: z.object({ enabled: flag, body: str(800), quote: str(400) }).optional(),
+  dress_code: z.object({
+    enabled: flag, body: str(800), quote: str(400),
+    label: str(40), // etiqueta grande, p. ej. "Formal" o "Etiqueta rigurosa" (la usa Retrato)
+    reserved: z.array(z.object({ name: str(30), color: hex })).max(8).default([]), // colores que no deben usar los invitados (los usa Retrato)
+  }).optional(),
   gifts: z.object({
     enabled: flag, body: str(800), button_label: str(60), url: httpUrl.optional(),
     image: mediaPath.optional(), // foto de fondo de la sección (solo la usan algunas plantillas)
@@ -59,6 +66,23 @@ export const contentSchema = z.object({
   faq: z.object({
     enabled: flag,
     items: z.array(z.object({ q: str(200), a: str(1200) })).max(20).default([]),
+  }).optional(),
+  // Pantalla de entrada (solo la usa Retrato): monograma, frase y botón. Al tocar el botón empieza la música.
+  intro: z.object({
+    enabled: z.boolean().default(false),
+    monogram: mediaPath.optional(), // mejor PNG con fondo transparente y trazo oscuro
+    video: videoPath.optional(),    // video de fondo (MP4 corto, sin sonido, en bucle)
+    poster: mediaPath.optional(),   // primer cuadro del video: se ve mientras carga o si el dispositivo no lo reproduce
+    phrase: str(80),
+    button_label: str(40),
+  }).optional(),
+  // Trivia de los novios (solo la muestra Retrato): preguntas con una respuesta correcta y hasta tres incorrectas.
+  trivia: z.object({
+    enabled: z.boolean().default(false),
+    title: str(60),
+    items: z.array(z.object({
+      q: str(160), correct: str(80), wrong: z.array(str(80)).max(3).default([]), note: str(200),
+    })).max(10).default([]),
   }).optional(),
   footer: z.object({ monogram: str(20), line: str(120) }).optional(),
   // Confirmación de asistencia: ¿se pregunta alimentación y alergias? (datos de salud: solo si el anfitrión lo activa)
@@ -125,6 +149,11 @@ export function zonedMidnightUtc(isoDate: string, timeZone: string) {
 // ── Fotos ──
 export const MEDIA_BUCKET = "event-media";
 export const AUDIO_BUCKET = "event-audio";
+export const VIDEO_BUCKET = "event-video";
+
+export function videoUrl(path: string) {
+  return `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/${VIDEO_BUCKET}/${path}`;
+}
 
 export function audioUrl(path: string) {
   return `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/${AUDIO_BUCKET}/${path}`;

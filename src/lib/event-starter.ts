@@ -48,7 +48,7 @@ export function starterContent(title: string, type: EventType): EventContent {
       items: [{ label: "Lugar", name: "[Nombre del lugar]", time: "", address: "", map_query: "" }],
     },
     schedule: { enabled: false, items: [] },
-    dress_code: { enabled: false, body: "", quote: "" },
+    dress_code: { enabled: false, body: "", quote: "", label: "", reserved: [] },
     gifts: { enabled: false, body: "", button_label: "Ver mesa de regalos" },
     lodging: { enabled: false, items: [] },
     faq: { enabled: false, items: [] },

@@ -183,7 +183,7 @@ export function Editorial({ event, code, guest, preview }: TemplateProps) {
       {c.footer && (
         <footer>
           {c.footer.monogram && <p className="mono">{c.footer.monogram}</p>}
-          {c.footer.line && <p className="eyebrow">{c.footer.line}</p>}
+          {c.footer.line && <p className="eyebrow"><Lines text={c.footer.line} /></p>}
         </footer>
       )}
     </div>

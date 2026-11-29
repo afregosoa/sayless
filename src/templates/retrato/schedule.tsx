@@ -2,9 +2,9 @@
 
 import { useEffect, useRef } from "react";
 
-// Itinerario de Retrato: la línea vertical se dibuja al ritmo del desplazamiento y cada actividad entra con el efecto de
-// nitidez de la portada cuando la línea llega a ella. Si se sube de nuevo, se deshace. Sin JavaScript (o con "reducir
-// movimiento") la lista se ve completa desde el principio: la animación se activa después de cargar, no antes.
+// Itinerario de Retrato: cada actividad entra con el efecto de nitidez de la portada cuando el desplazamiento llega a ella.
+// Si se sube de nuevo, se deshace. Sin JavaScript (o con "reducir movimiento") la lista se ve completa desde el principio:
+// la animación se activa después de cargar, no antes.
 export function Schedule({ items }: { items: { time: string; label: string }[] }) {
   const ol = useRef<HTMLOListElement>(null);
 
@@ -16,10 +16,9 @@ export function Schedule({ items }: { items: { time: string; label: string }[] }
     let raf = 0;
     const update = () => {
       raf = 0;
-      // La línea llega hasta un punto situado al 62 % de la altura de la pantalla.
+      // Una actividad entra cuando su mitad cruza el 92 % de la altura de la pantalla: empiezan en cuanto la lista asoma por abajo.
       const r = el.getBoundingClientRect();
-      const end = Math.max(0, Math.min(r.height, window.innerHeight * 0.62 - r.top));
-      el.style.setProperty("--draw", `${end}px`);
+      const end = Math.max(0, Math.min(r.height, window.innerHeight * 0.92 - r.top));
       rows.forEach((li) => li.classList.toggle("on", end >= li.offsetTop + li.offsetHeight / 2 - 8));
     };
     const request = () => { if (!raf) raf = requestAnimationFrame(update); };

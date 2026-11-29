@@ -201,7 +201,7 @@ export function Sobre({ event, code, guest, preview }: TemplateProps) {
           <footer className="so-footer">
             <Flourish />
             {c.footer.monogram && <p className="so-mono">{c.footer.monogram}</p>}
-            {c.footer.line && <p className="so-eyebrow">{c.footer.line}</p>}
+            {c.footer.line && <p className="so-eyebrow"><Lines text={c.footer.line} /></p>}
           </footer>
         )}
       </div>

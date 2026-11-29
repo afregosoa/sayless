@@ -132,7 +132,7 @@ async function AdminContent({
 
   const { data, error } = await supabase
     .from("guests")
-    .select("id, name, code, passes, phone, attending, confirmed_count, message, confirmed_at, first_opened_at, last_opened_at, open_count")
+    .select("id, name, code, passes, phone, attending, confirmed_count, message, confirmed_at, first_opened_at, last_opened_at, open_count, trivia_score, trivia_total")
     .eq("event_id", event.id)
     .order("name");
   if (error) {
@@ -368,6 +368,7 @@ async function AdminContent({
                           </small>
                         : <small className="adm-unseen">Aún no la abre</small>
                     )}
+                    {g.trivia_total !== null && <small className="adm-seen">Trivia: {g.trivia_score}/{g.trivia_total}</small>}
                     {lastContact.has(g.id) && <small className="adm-unseen">Último aviso {timeAgo(lastContact.get(g.id))}</small>}
                   </td>
                   <td data-label="Mesa">{tableSummary(membersByGuest.get(g.id) ?? [], tableName) || "—"}</td>

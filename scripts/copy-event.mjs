@@ -46,11 +46,13 @@ if (taken) fail(`La dirección «${newSlug}» ya existe en destino. Usa --new-sl
 
 // 3. Archivos que referencia el contenido
 const content = ev.content ?? {};
-const media = [content.hero?.image, ...(content.gallery?.items ?? []).map((i) => i?.path), ...(content.venues?.items ?? []).map((i) => i?.image), content.gifts?.image].filter(Boolean);
+const media = [content.hero?.image, ...(content.gallery?.items ?? []).map((i) => i?.path), ...(content.venues?.items ?? []).map((i) => i?.image), content.gifts?.image, content.intro?.monogram, content.intro?.poster].filter(Boolean);
 const audio = content.music?.path ? [content.music.path] : [];
+const video = content.intro?.video ? [content.intro.video] : [];
 const files = [
   ...media.map((path) => ({ bucket: "event-media", path })),
   ...audio.map((path) => ({ bucket: "event-audio", path })),
+  ...video.map((path) => ({ bucket: "event-video", path })),
 ];
 
 const newId = randomUUID();

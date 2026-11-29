@@ -44,8 +44,8 @@ export const galleryImages = (event: TemplateProps["event"]): { src: string; alt
 /** Título público de la invitación en una sola línea (sin saltos). */
 export const flatTitle = (event: TemplateProps["event"]) => (event.content.hero.title || event.title).replace(/\s*\n\s*/g, " ").trim();
 
-/** Reproductor de música (si el evento tiene). `cover` apaga la pantalla de apertura propia, para plantillas con su propia apertura. `autoOnScroll` empieza la canción al desplazarse (sujeto a lo que permita el navegador). */
-export function MusicSlot({ event, preview, cover, autoOnScroll }: { event: TemplateProps["event"]; preview?: boolean; cover?: boolean; autoOnScroll?: boolean }) {
+/** Reproductor de música (si el evento tiene). `cover` apaga la pantalla de apertura propia, para plantillas con su propia apertura. `floating` quita la píldora de la portada y deja solo el botón redondo de pausa/play en la esquina inferior derecha. `autoOnScroll` empieza la canción al desplazarse (sujeto a lo que permita el navegador). */
+export function MusicSlot({ event, preview, cover, autoOnScroll, floating }: { event: TemplateProps["event"]; preview?: boolean; cover?: boolean; autoOnScroll?: boolean; floating?: boolean }) {
   const m = event.content.music;
   if (!on(m) || !m.path) return null;
   return (
@@ -59,6 +59,7 @@ export function MusicSlot({ event, preview, cover, autoOnScroll }: { event: Temp
       eventTitle={event.content.hero.title || event.title}
       preview={preview}
       autoOnScroll={autoOnScroll}
+      floating={floating}
     />
   );
 }

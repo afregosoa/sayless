@@ -10,7 +10,8 @@ import { TemplatePicker } from "@/components/template-picker";
 import { DEFAULT_THEME, type EventType } from "@/lib/event-starter";
 import { TEMPLATES, type TemplateId } from "@/templates/catalog";
 import { prepareImage } from "@/lib/client-image";
-import { PREVIEW_DRAFT, PREVIEW_FRAME, PREVIEW_READY, type PreviewFrameMessage } from "@/lib/preview-message";
+import { VideoField } from "./video-field";
+import { PREVIEW_DRAFT, PREVIEW_FRAME, PREVIEW_INTRO, PREVIEW_READY, type PreviewFrameMessage } from "@/lib/preview-message";
 import { saveEvent } from "./actions";
 import { uploadEventAudio } from "./audio-actions";
 import { uploadEventImage } from "./media-actions";
@@ -24,7 +25,7 @@ type State = {
   theme: EventTheme;
 };
 
-type Toggleable = "story" | "welcome" | "gallery" | "countdown" | "venues" | "schedule" | "dress_code" | "gifts" | "lodging" | "faq" | "music";
+type Toggleable = "story" | "welcome" | "gallery" | "countdown" | "venues" | "schedule" | "dress_code" | "gifts" | "lodging" | "faq" | "music" | "intro" | "trivia";
 
 const BLANK = {
   story: { enabled: true, title: "Nuestra historia de amor", body: "" },
@@ -33,10 +34,12 @@ const BLANK = {
   countdown: { enabled: true, date_label: "" },
   venues: { enabled: true, eyebrow: "", items: [] },
   schedule: { enabled: true, items: [] },
-  dress_code: { enabled: true, body: "", quote: "" },
+  dress_code: { enabled: true, body: "", quote: "", label: "", reserved: [] },
   gifts: { enabled: true, body: "", button_label: "Ver mesa de regalos" },
   lodging: { enabled: true, items: [] },
   faq: { enabled: true, items: [] },
+  trivia: { enabled: false, title: "¿Cuánto nos conoces?", items: [] },
+  intro: { enabled: false, phrase: "Hay algo que queremos contarte", button_label: "Toca para descubrirlo" },
   music: { enabled: true, title: "", button_label: "", cover: true, rights_accepted: false },
 } satisfies Pick<Required<EventContent>, Toggleable>;
 
@@ -461,7 +464,7 @@ export function Editor({ eventId, eventType, initial, publicPath, isPublished }:
   }
 
   const venues = sec("venues"), schedule = sec("schedule"), lodging = sec("lodging"), faq = sec("faq");
-  const music = sec("music"), gallery = sec("gallery"), welcome = sec("welcome"), story = sec("story"), countdown = sec("countdown"), dress = sec("dress_code"), gifts = sec("gifts");
+  const music = sec("music"), intro = sec("intro"), trivia = sec("trivia"), gallery = sec("gallery"), welcome = sec("welcome"), story = sec("story"), countdown = sec("countdown"), dress = sec("dress_code"), gifts = sec("gifts");
 
   return (
     <div className="ed-layout">
@@ -529,6 +532,23 @@ export function Editor({ eventId, eventType, initial, publicPath, isPublished }:
           <GalleryField eventId={eventId} items={gallery.items} onChange={(items) => section("gallery", { items })} />
         </Panel>
 
+        <Panel title="Pantalla de entrada" enabled={!!intro.enabled} onToggle={toggle("intro")}>
+          <p className="adm-hint">Solo la muestra la plantilla Retrato. El monograma aparece con una animación, después la frase y el botón. Al tocar el botón, empieza la música (si hay) y se abre la invitación. Sin monograma se muestran los nombres.</p>
+          <p className="adm-hint"><b>Monograma</b>: sube un PNG con fondo transparente y trazo oscuro.</p>
+          <PhotoField eventId={eventId} path={c.intro?.monogram} alt="Monograma" onChange={(monogram) => section("intro", { monogram })} />
+          <p className="adm-hint"><b>Video de fondo</b> (opcional): un MP4 corto, sin sonido, que se repite detrás del monograma. El monograma y los textos pasan a blanco. Si el dispositivo no lo reproduce, se ve su primer cuadro.</p>
+          <VideoField eventId={eventId} video={c.intro?.video} poster={c.intro?.poster} onChange={(patch) => section("intro", patch)} />
+          <div className="adm-grid">
+            <Text label="Frase" max={80} value={intro.phrase} onChange={(phrase) => section("intro", { phrase })} />
+            <Text label="Texto del botón" max={40} value={intro.button_label} onChange={(button_label) => section("intro", { button_label })} />
+          </div>
+          <button type="button" className="adm-btn adm-ghost" disabled={!intro.enabled}
+            onClick={() => frame.current?.contentWindow?.postMessage({ type: PREVIEW_INTRO }, window.location.origin)}>
+            ▶ Probar la entrada en la vista previa
+          </button>
+          <p className="adm-hint">Se reproduce en la vista previa de la derecha. Toca el botón de «{intro.button_label || "Toca para abrir"}» para ver la apertura, y si hay canción, también empieza a sonar.</p>
+        </Panel>
+
         <Panel title="Música" enabled={music.enabled} onToggle={toggle("music")}>
           <MusicField eventId={eventId} music={music} onChange={(patch) => section("music", patch)} />
         </Panel>
@@ -573,8 +593,21 @@ export function Editor({ eventId, eventType, initial, publicPath, isPublished }:
         </Panel>
 
         <Panel title="Código de vestimenta" enabled={dress.enabled} onToggle={toggle("dress_code")}>
+          <Text label="Etiqueta (grande, solo Retrato)" max={40} value={dress.label ?? ""} placeholder="Formal" onChange={(label) => section("dress_code", { label })} />
           <Text label="Indicaciones" rows={3} max={800} value={dress.body} onChange={(body) => section("dress_code", { body })} />
           <Text label="Frase" rows={2} max={400} value={dress.quote} onChange={(quote) => section("dress_code", { quote })} />
+          <p className="adm-hint"><b>Colores reservados</b>: los que los invitados no deben usar (por ejemplo, el blanco para la novia). Solo los muestra la plantilla Retrato.</p>
+          <List items={dress.reserved ?? []} max={8} addLabel="Agregar color reservado" onChange={(reserved) => section("dress_code", { reserved })}
+            blank={{ name: "", color: "#FFFFFF" }}
+            render={(it, patch) => (
+              <div className="adm-grid">
+                <Text label="Nombre" max={30} value={it.name} placeholder="Blanco" onChange={(name) => patch({ name })} />
+                <label className="ed-color">
+                  <input type="color" value={it.color} onChange={(e) => patch({ color: e.target.value })} />
+                  Color
+                </label>
+              </div>
+            )} />
         </Panel>
 
         <Panel title="Mesa de regalos" enabled={gifts.enabled} onToggle={toggle("gifts")}>
@@ -585,6 +618,28 @@ export function Editor({ eventId, eventType, initial, publicPath, isPublished }:
             <Text label="Texto del botón" max={60} value={gifts.button_label} onChange={(button_label) => section("gifts", { button_label })} />
             <Text label="Enlace (https://…)" type="url" max={500} value={c.gifts?.url ?? ""} onChange={(url) => section("gifts", { url })} />
           </div>
+        </Panel>
+
+        <Panel title="Trivia de los novios" enabled={!!trivia.enabled} onToggle={toggle("trivia")}>
+          <p className="adm-hint">Solo la muestra la plantilla Retrato, después de «¿Nos acompañas?». Cada pregunta tiene una respuesta correcta y de una a tres incorrectas; el invitado ve su puntuación al final. Una pregunta sin enunciado o sin respuestas no se muestra.</p>
+          <Text label="Subtítulo" max={60} value={trivia.title} onChange={(title) => section("trivia", { title })} />
+          <List items={trivia.items} max={10} addLabel="Agregar pregunta" onChange={(items) => section("trivia", { items })}
+            blank={{ q: "", correct: "", wrong: ["", "", ""], note: "" }}
+            render={(it, patch) => {
+              const setWrong = (k: number, v: string) => patch({ wrong: [0, 1, 2].map((j) => (j === k ? v : it.wrong[j] ?? "")) });
+              return (
+                <>
+                  <Text label="Pregunta" max={160} value={it.q} placeholder="¿Dónde nos conocimos?" onChange={(q) => patch({ q })} />
+                  <div className="adm-grid">
+                    <Text label="Respuesta correcta" max={80} value={it.correct} onChange={(correct) => patch({ correct })} />
+                    <Text label="Incorrecta 1" max={80} value={it.wrong[0] ?? ""} onChange={(v) => setWrong(0, v)} />
+                    <Text label="Incorrecta 2 (opcional)" max={80} value={it.wrong[1] ?? ""} onChange={(v) => setWrong(1, v)} />
+                    <Text label="Incorrecta 3 (opcional)" max={80} value={it.wrong[2] ?? ""} onChange={(v) => setWrong(2, v)} />
+                  </div>
+                  <Text label="Anécdota (aparece al contestar)" max={200} value={it.note} onChange={(note) => patch({ note })} />
+                </>
+              );
+            }} />
         </Panel>
 
         <Panel title="Hospedaje" enabled={lodging.enabled} onToggle={toggle("lodging")}>
@@ -625,7 +680,7 @@ export function Editor({ eventId, eventType, initial, publicPath, isPublished }:
           <div className="adm-grid">
             <Text label="Monograma" max={20} value={c.footer?.monogram ?? ""} placeholder="I | A"
               onChange={(monogram) => setContent({ footer: { monogram, line: c.footer?.line ?? "" } })} />
-            <Text label="Línea de texto" max={120} value={c.footer?.line ?? ""} placeholder="27 · 02 · 2027 · Colima"
+            <Text label="Línea de texto" rows={2} max={120} value={c.footer?.line ?? ""} placeholder="27 · 02 · 2027 · Colima"
               onChange={(line) => setContent({ footer: { monogram: c.footer?.monogram ?? "", line } })} />
           </div>
         </Panel>
@@ -649,6 +704,9 @@ export function Editor({ eventId, eventType, initial, publicPath, isPublished }:
           </div>
           <button type="button" className="adm-btn adm-ghost" onClick={() => setState((s) => ({ ...s, theme: { ...s.theme, light: DEFAULT_THEME.light } }))}>
             Restablecer colores
+          </button>
+          <button type="button" className="adm-btn adm-ghost" onClick={() => setState((s) => ({ ...s, theme: { ...s.theme, light: { ...TEMPLATES[s.template].theme.light } } }))}>
+            Usar los colores de la plantilla «{TEMPLATES[state.template].name}»
           </button>
         </Panel>
       </div>

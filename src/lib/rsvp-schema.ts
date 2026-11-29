@@ -28,4 +28,6 @@ export type Guest = {
   confirmedCount: number | null;
   message: string | null;
   members: GuestMember[];
+  /** Resultado de la trivia si ya la jugó (solo se juega una vez). */
+  trivia?: { score: number; total: number } | null;
 };
