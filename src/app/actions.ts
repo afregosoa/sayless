@@ -1,17 +1,29 @@
 "use server";
 
+import { getCurrentUser } from "@/lib/auth";
 import { getPublicEvent } from "@/lib/events";
-import { findGuest } from "@/lib/guests";
+import { findGuest, RateLimitedError } from "@/lib/guests";
+import { triviaItems } from "@/lib/trivia";
 import { rsvpSchema, type Guest } from "@/lib/rsvp-schema";
 import { supabaseAdmin } from "@/lib/supabase-server";
+import { supabaseUser } from "@/lib/supabase/server";
 
-export async function lookupGuest(slug: string, code: string): Promise<Guest | null> {
+const RATE_LIMITED_MESSAGE = "Demasiados intentos con códigos incorrectos. Espera unos minutos e intenta de nuevo.";
+
+/** Devuelve la invitación, null si el código no existe, o "limitado" si esa dirección ya falló demasiadas veces. */
+export async function lookupGuest(slug: string, code: string): Promise<Guest | null | "limitado"> {
   const event = await getPublicEvent(slug);
   if (!event) return null;
-  const guest = await findGuest(event.id, code);
+  let guest;
+  try {
+    guest = await findGuest(event.id, code);
+  } catch (e) {
+    if (e instanceof RateLimitedError) return "limitado";
+    throw e;
+  }
   if (!guest) return null;
-  const { name, passes, attending, confirmedCount, message } = guest;
-  return { name, passes, attending, confirmedCount, message };
+  const { name, passes, attending, confirmedCount, message, members, trivia } = guest;
+  return { name, passes, attending, confirmedCount, message, members, trivia };
 }
 
 export async function submitRsvp(
@@ -20,29 +32,97 @@ export async function submitRsvp(
   const parsed = rsvpSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: "Revisa los datos del formulario." };
 
-  const { slug, code, attending, confirmedCount, message } = parsed.data;
+  const { slug, code, members, message } = parsed.data;
   const event = await getPublicEvent(slug);
   if (!event) return { ok: false, error: "Evento no encontrado." };
   if (event.status === "closed") return { ok: false, error: "La confirmación de asistencia ya cerró." };
 
-  const guest = await findGuest(event.id, code);
+  let guest;
+  try {
+    guest = await findGuest(event.id, code);
+  } catch (e) {
+    if (e instanceof RateLimitedError) return { ok: false, error: RATE_LIMITED_MESSAGE };
+    throw e;
+  }
   if (!guest) return { ok: false, error: "Invitación no encontrada." };
 
-  const count = attending ? confirmedCount : 0;
-  if (attending && (count < 1 || count > guest.passes)) {
-    return { ok: false, error: `Puedes confirmar entre 1 y ${guest.passes} personas.` };
+  // Deben venir exactamente las personas de esta invitación, ni más ni menos.
+  const ids = new Set(guest.members.map((m) => m.id));
+  if (members.length !== ids.size || members.some((m) => !ids.has(m.id)) || new Set(members.map((m) => m.id)).size !== ids.size) {
+    return { ok: false, error: "La invitación cambió. Recarga la página e intenta de nuevo." };
+  }
+  if (members.some((m) => m.attending && !m.name)) {
+    return { ok: false, error: "Escribe el nombre de cada persona que asistirá." };
   }
 
-  const { error } = await supabaseAdmin()
+  const askDiet = !!event.content.rsvp?.ask_diet;
+
+  // service_role: el invitado no tiene sesión. Un trigger de la base de datos recalcula attending y confirmed_count.
+  const db = supabaseAdmin();
+  const results = await Promise.all(
+    members.map((m) =>
+      db.from("guest_members")
+        .update({
+          name: m.name || null,
+          attending: m.attending,
+          // Solo si el anfitrión activó la pregunta: si no, no se pisa lo que ya hubiera.
+          ...(askDiet ? { diet: m.attending ? m.diet : [], allergies: m.attending ? m.allergies || null : null } : {}),
+        })
+        .eq("id", m.id)
+        .eq("guest_id", guest.id),
+    ),
+  );
+  if (results.some((r) => r.error)) return { ok: false, error: "No pudimos guardar tu respuesta. Intenta de nuevo." };
+
+  const { error } = await db
     .from("guests")
-    .update({
-      attending,
-      confirmed_count: count,
-      message: message || null,
-      confirmed_at: new Date().toISOString(),
-    })
+    .update({ message: message || null, confirmed_at: new Date().toISOString() })
     .eq("id", guest.id);
   if (error) return { ok: false, error: "No pudimos guardar tu respuesta. Intenta de nuevo." };
 
   return { ok: true };
+}
+
+/**
+ * Registra que el invitado abrió su enlace personal. Lo llama el navegador (no el servidor al renderizar), así las vistas previas
+ * que WhatsApp o iMessage descargan sin ejecutar JavaScript no cuentan. Tampoco cuentan el anfitrión ni sus colaboradores.
+ * Si algo falla (por ejemplo, la migración aún no está aplicada) se ignora: nunca debe estorbar a quien abre su invitación.
+ */
+export async function recordOpen(slug: string, code: string): Promise<void> {
+  try {
+    const event = await getPublicEvent(slug);
+    if (!event || event.status !== "published") return;
+    const guest = await findGuest(event.id, code);
+    if (!guest) return;
+
+    // Quien puede editar el evento está probando el enlace, no es un invitado que lo abre.
+    if (await getCurrentUser()) {
+      const { data } = await (await supabaseUser()).from("events").select("id").eq("id", event.id).maybeSingle(); // RLS: solo si puede editarlo
+      if (data) return;
+    }
+    await supabaseAdmin().rpc("record_guest_open", { p_guest: guest.id });
+  } catch {
+    /* ver nota arriba */
+  }
+}
+
+/**
+ * Guarda el resultado de la trivia del invitado. Se juega una sola vez: la base de datos solo guarda la primera vez.
+ * El navegador manda las respuestas elegidas (texto) y la puntuación la calcula el servidor.
+ */
+export async function submitTrivia(slug: string, code: string, answers: string[]): Promise<{ score: number; total: number } | null> {
+  try {
+    const event = await getPublicEvent(slug);
+    if (!event || event.status !== "published") return null;
+    const items = triviaItems(event.content);
+    if (!items.length || answers.length !== items.length || answers.some((a) => typeof a !== "string" || a.length > 300)) return null;
+    const guest = await findGuest(event.id, code);
+    if (!guest) return null;
+    if (guest.trivia) return guest.trivia; // ya jugó: se conserva el primer resultado
+    const score = items.filter((it, i) => answers[i].trim() === it.correct.trim()).length;
+    await supabaseAdmin().rpc("record_trivia", { p_guest: guest.id, p_score: score, p_total: items.length, p_answers: answers });
+    return { score, total: items.length };
+  } catch {
+    return null;
+  }
 }

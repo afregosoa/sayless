@@ -6,13 +6,18 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { MAX_AUDIO_BYTES, MAX_AUDIO_MB } from "@/lib/audio-limits";
 import { compressMp3, CompressError } from "@/lib/client-audio";
 import { audioUrl, MAX_GALLERY, mediaUrl, type EventContent, type EventTheme } from "@/lib/event-content";
-import { DEFAULT_THEME } from "@/lib/event-starter";
+import { TemplatePicker } from "@/components/template-picker";
+import { DEFAULT_THEME, type EventType } from "@/lib/event-starter";
+import { TEMPLATES, type TemplateId } from "@/templates/catalog";
 import { prepareImage } from "@/lib/client-image";
+import { VideoField } from "./video-field";
+import { PREVIEW_DRAFT, PREVIEW_FRAME, PREVIEW_INTRO, PREVIEW_READY, type PreviewFrameMessage } from "@/lib/preview-message";
 import { saveEvent } from "./actions";
 import { uploadEventAudio } from "./audio-actions";
 import { uploadEventImage } from "./media-actions";
 
 type State = {
+  template: TemplateId;
   title: string;
   eventDate: string | null;
   rsvpDeadline: string | null;
@@ -20,18 +25,21 @@ type State = {
   theme: EventTheme;
 };
 
-type Toggleable = "welcome" | "gallery" | "countdown" | "venues" | "schedule" | "dress_code" | "gifts" | "lodging" | "faq" | "music";
+type Toggleable = "story" | "welcome" | "gallery" | "countdown" | "venues" | "schedule" | "dress_code" | "gifts" | "lodging" | "faq" | "music" | "intro" | "trivia";
 
 const BLANK = {
+  story: { enabled: true, title: "Nuestra historia de amor", body: "" },
   welcome: { enabled: true, eyebrow: "", heading: "", heading_script: "", body: "", quote: "" },
   gallery: { enabled: true, items: [] },
   countdown: { enabled: true, date_label: "" },
   venues: { enabled: true, eyebrow: "", items: [] },
   schedule: { enabled: true, items: [] },
-  dress_code: { enabled: true, body: "", quote: "" },
+  dress_code: { enabled: true, body: "", quote: "", label: "", reserved: [] },
   gifts: { enabled: true, body: "", button_label: "Ver mesa de regalos" },
   lodging: { enabled: true, items: [] },
   faq: { enabled: true, items: [] },
+  trivia: { enabled: false, title: "¿Cuánto nos conoces?", items: [] },
+  intro: { enabled: false, phrase: "Hay algo que queremos contarte", button_label: "Toca para descubrirlo" },
   music: { enabled: true, title: "", button_label: "", cover: true, rights_accepted: false },
 } satisfies Pick<Required<EventContent>, Toggleable>;
 
@@ -133,13 +141,13 @@ function Thumb({ path, alt }: { path: string; alt: string }) {
   return <Image src={mediaUrl(path)} alt={alt} width={96} height={120} className="ed-thumb" unoptimized />;
 }
 
-function PhotoField({ eventId, path, onChange }: {
-  eventId: string; path?: string; onChange: (path?: string) => void;
+function PhotoField({ eventId, path, onChange, alt = "Foto de portada" }: {
+  eventId: string; path?: string; onChange: (path?: string) => void; alt?: string;
 }) {
   const { upload, busy, error } = usePhotoUpload(eventId);
   return (
     <div className="ed-photo">
-      {path ? <Thumb path={path} alt="Foto de portada" /> : <div className="ed-thumb ed-thumb-empty">Sin foto</div>}
+      {path ? <Thumb path={path} alt={alt} /> : <div className="ed-thumb ed-thumb-empty">Sin foto</div>}
       <div className="ed-photo-actions">
         <label className="adm-btn adm-ghost ed-file">
           {busy ? "Subiendo…" : path ? "Cambiar foto" : "Subir foto"}
@@ -357,14 +365,15 @@ function MusicField({ eventId, music, onChange }: {
   );
 }
 
-export function Editor({ eventId, initial, publicPath, isPublished }: {
-  eventId: string; initial: State; publicPath: string; isPublished: boolean;
+export function Editor({ eventId, eventType, initial, publicPath, isPublished }: {
+  eventId: string; eventType: EventType; initial: State; publicPath: string; isPublished: boolean;
 }) {
   const [state, setState] = useState<State>(initial);
   const [savedJson, setSavedJson] = useState(() => JSON.stringify(initial));
   const [previewKey, setPreviewKey] = useState(0);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, start] = useTransition();
+  const frame = useRef<HTMLIFrameElement>(null);
 
   const json = JSON.stringify(state);
   const dirty = json !== savedJson;
@@ -375,6 +384,40 @@ export function Editor({ eventId, initial, publicPath, isPublished }: {
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
   }, [dirty]);
+
+  // La vista previa se actualiza al momento: se le envía el borrador en cada cambio (y cuando termina de cargar).
+  useEffect(() => {
+    const send = () => {
+      const content = structuredClone(state.content);
+      if (content.gifts && !content.gifts.url) delete content.gifts.url; // igual que al guardar: una URL vacía no es válida
+      frame.current?.contentWindow?.postMessage({ type: PREVIEW_DRAFT, template: state.template, content, theme: state.theme }, window.location.origin);
+    };
+    const t = window.setTimeout(send, 120);
+    const onReady = (e: MessageEvent) => {
+      if (e.origin === window.location.origin && e.source === frame.current?.contentWindow && (e.data as { type?: string } | null)?.type === PREVIEW_READY) send();
+    };
+    window.addEventListener("message", onReady);
+    return () => { window.clearTimeout(t); window.removeEventListener("message", onReady); };
+  }, [state]);
+
+  // La foto de un lugar se encuadra arrastrándola en la tarjeta de la vista previa: el editor guarda ese encuadre en el borrador.
+  useEffect(() => {
+    const onFrame = (e: MessageEvent) => {
+      if (e.origin !== window.location.origin || e.source !== frame.current?.contentWindow) return;
+      const d = e.data as Partial<PreviewFrameMessage> | null;
+      if (d?.type !== PREVIEW_FRAME || typeof d.venue !== "number") return;
+      const num = (v: unknown, min: number, max: number) => (typeof v === "number" && Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : undefined);
+      const frameValues = { image_x: num(d.image_x, 0, 100), image_y: num(d.image_y, 0, 100), image_zoom: num(d.image_zoom, 1, 3) };
+      setState((s) => {
+        const venues = s.content.venues;
+        if (!venues || !venues.items[d.venue!]) return s;
+        const items = venues.items.map((it, i) => (i === d.venue ? { ...it, ...frameValues } : it));
+        return { ...s, content: { ...s.content, venues: { ...venues, items } } };
+      });
+    };
+    window.addEventListener("message", onFrame);
+    return () => window.removeEventListener("message", onFrame);
+  }, []);
 
   const c = state.content;
   const setContent = (patch: Partial<EventContent>) =>
@@ -389,9 +432,18 @@ export function Editor({ eventId, initial, publicPath, isPublished }: {
   const toggle = (key: Toggleable) => (on: boolean) => section(key, { enabled: on } as never);
   const sec = <K extends Toggleable>(key: K) => ({ ...BLANK[key], ...c[key] }) as (typeof BLANK)[K];
 
-  const palette = (mode: "light" | "dark") => ({ ...DEFAULT_THEME[mode], ...state.theme[mode] });
-  const setColor = (mode: "light" | "dark", key: string, value: string) =>
-    setState((s) => ({ ...s, theme: { ...s.theme, [mode]: { ...palette(mode), [key]: value } } }));
+  const palette = () => ({ ...DEFAULT_THEME.light, ...state.theme.light });
+  const setColor = (key: string, value: string) =>
+    setState((s) => ({ ...s, theme: { ...s.theme, light: { ...palette(), [key]: value } } }));
+
+  // Cambiar de plantilla conserva textos y fotos; solo cambia el diseño. Se pregunta si también se usan sus colores.
+  function changeTemplate(id: TemplateId) {
+    if (id === state.template) return;
+    const useColors = window.confirm(
+      `¿Usar también los colores de la plantilla «${TEMPLATES[id].name}»?\n\nAceptar: usa los colores de la plantilla.\nCancelar: conserva tus colores actuales.`,
+    );
+    setState((s) => ({ ...s, template: id, theme: useColors ? TEMPLATES[id].theme : s.theme }));
+  }
 
   function save() {
     setMsg(null);
@@ -412,7 +464,7 @@ export function Editor({ eventId, initial, publicPath, isPublished }: {
   }
 
   const venues = sec("venues"), schedule = sec("schedule"), lodging = sec("lodging"), faq = sec("faq");
-  const music = sec("music"), gallery = sec("gallery"), welcome = sec("welcome"), countdown = sec("countdown"), dress = sec("dress_code"), gifts = sec("gifts");
+  const music = sec("music"), intro = sec("intro"), trivia = sec("trivia"), gallery = sec("gallery"), welcome = sec("welcome"), story = sec("story"), countdown = sec("countdown"), dress = sec("dress_code"), gifts = sec("gifts");
 
   return (
     <div className="ed-layout">
@@ -426,6 +478,13 @@ export function Editor({ eventId, initial, publicPath, isPublished }: {
           {isPublished && <Link href={publicPath} target="_blank" className="adm-link">Ver publicada ↗</Link>}
           {msg && <span className={msg.ok ? "adm-ok" : "adm-err"} role="status">{msg.text}</span>}
         </div>
+
+        <Panel title="Plantilla">
+          <TemplatePicker type={eventType} value={state.template} onChange={changeTemplate} />
+          <p className="adm-hint">
+            Cambiar de plantilla conserva tus textos y fotos: solo cambia el diseño. Guarda los cambios para verla en la vista previa.
+          </p>
+        </Panel>
 
         <Panel title="Datos del evento">
           <div className="adm-grid">
@@ -453,6 +512,12 @@ export function Editor({ eventId, initial, publicPath, isPublished }: {
           </div>
         </Panel>
 
+        <Panel title="Nuestra historia de amor" enabled={story.enabled} onToggle={toggle("story")}>
+          <Text label="Título" max={120} value={story.title} onChange={(title) => section("story", { title })} />
+          <Text label="Su historia (deja una línea en blanco entre párrafos)" rows={8} max={3000} value={story.body} onChange={(body) => section("story", { body })} />
+          <p className="adm-hint">Se muestra justo después de la portada. Si no escribes nada, la sección no aparece.</p>
+        </Panel>
+
         <Panel title="Bienvenida" enabled={welcome.enabled} onToggle={toggle("welcome")}>
           <div className="adm-grid">
             <Text label="Texto pequeño superior" max={80} value={welcome.eyebrow} onChange={(eyebrow) => section("welcome", { eyebrow })} />
@@ -467,6 +532,23 @@ export function Editor({ eventId, initial, publicPath, isPublished }: {
           <GalleryField eventId={eventId} items={gallery.items} onChange={(items) => section("gallery", { items })} />
         </Panel>
 
+        <Panel title="Pantalla de entrada" enabled={!!intro.enabled} onToggle={toggle("intro")}>
+          <p className="adm-hint">Solo la muestra la plantilla Retrato. El monograma aparece con una animación, después la frase y el botón. Al tocar el botón, empieza la música (si hay) y se abre la invitación. Sin monograma se muestran los nombres.</p>
+          <p className="adm-hint"><b>Monograma</b>: sube un PNG con fondo transparente y trazo oscuro.</p>
+          <PhotoField eventId={eventId} path={c.intro?.monogram} alt="Monograma" onChange={(monogram) => section("intro", { monogram })} />
+          <p className="adm-hint"><b>Video de fondo</b> (opcional): un MP4 corto, sin sonido, que se repite detrás del monograma. El monograma y los textos pasan a blanco. Si el dispositivo no lo reproduce, se ve su primer cuadro.</p>
+          <VideoField eventId={eventId} video={c.intro?.video} poster={c.intro?.poster} onChange={(patch) => section("intro", patch)} />
+          <div className="adm-grid">
+            <Text label="Frase" max={80} value={intro.phrase} onChange={(phrase) => section("intro", { phrase })} />
+            <Text label="Texto del botón" max={40} value={intro.button_label} onChange={(button_label) => section("intro", { button_label })} />
+          </div>
+          <button type="button" className="adm-btn adm-ghost" disabled={!intro.enabled}
+            onClick={() => frame.current?.contentWindow?.postMessage({ type: PREVIEW_INTRO }, window.location.origin)}>
+            ▶ Probar la entrada en la vista previa
+          </button>
+          <p className="adm-hint">Se reproduce en la vista previa de la derecha. Toca el botón de «{intro.button_label || "Toca para abrir"}» para ver la apertura, y si hay canción, también empieza a sonar.</p>
+        </Panel>
+
         <Panel title="Música" enabled={music.enabled} onToggle={toggle("music")}>
           <MusicField eventId={eventId} music={music} onChange={(patch) => section("music", patch)} />
         </Panel>
@@ -478,8 +560,11 @@ export function Editor({ eventId, initial, publicPath, isPublished }: {
 
         <Panel title="Lugares" enabled={venues.enabled} onToggle={toggle("venues")}>
           <Text label="Texto superior (opcional)" max={80} value={venues.eyebrow} onChange={(eyebrow) => section("venues", { eyebrow })} />
+          <p className="adm-hint">
+            “Agregar al calendario” usa la hora del primer lugar (por ejemplo, <b>6:00 PM</b> o <b>18:00</b>). Si no se entiende la hora, se agrega como evento de todo el día.
+          </p>
           <List items={venues.items} max={6} addLabel="Agregar lugar" onChange={(items) => section("venues", { items })}
-            blank={{ label: "", name: "", time: "", address: "", map_query: "" }}
+            blank={{ label: "", name: "", time: "", address: "", map_query: "", image: undefined as string | undefined, image_x: undefined as number | undefined, image_y: undefined as number | undefined, image_zoom: undefined as number | undefined }}
             render={(v, patch) => (
               <>
                 <div className="adm-grid">
@@ -488,7 +573,10 @@ export function Editor({ eventId, initial, publicPath, isPublished }: {
                   <Text label="Hora" max={40} value={v.time} placeholder="6:00 PM" onChange={(time) => patch({ time })} />
                 </div>
                 <Text label="Dirección" max={200} value={v.address} onChange={(address) => patch({ address })} />
-                <Text label="Búsqueda en Google Maps" max={200} value={v.map_query} placeholder="Nombre del lugar + ciudad" onChange={(map_query) => patch({ map_query })} />
+                <Text label="Búsqueda o enlace de Google Maps" max={600} value={v.map_query} placeholder="Nombre del lugar + ciudad, o pega el enlace de Maps" onChange={(map_query) => patch({ map_query })} />
+                <p className="adm-hint"><b>Foto de fondo de la tarjeta</b> (opcional). Solo la muestra la plantilla Retrato; mejor una foto horizontal del lugar. Para encuadrarla, arrástrala sobre la tarjeta en la vista previa (con − / + o Ctrl + rueda la acercas).</p>
+                <PhotoField eventId={eventId} path={v.image} alt={`Foto de ${v.name || "el lugar"}`}
+                  onChange={(image) => patch(image ? { image } : { image: undefined, image_x: undefined, image_y: undefined, image_zoom: undefined })} />
               </>
             )} />
         </Panel>
@@ -505,25 +593,63 @@ export function Editor({ eventId, initial, publicPath, isPublished }: {
         </Panel>
 
         <Panel title="Código de vestimenta" enabled={dress.enabled} onToggle={toggle("dress_code")}>
+          <Text label="Etiqueta (grande, solo Retrato)" max={40} value={dress.label ?? ""} placeholder="Formal" onChange={(label) => section("dress_code", { label })} />
           <Text label="Indicaciones" rows={3} max={800} value={dress.body} onChange={(body) => section("dress_code", { body })} />
           <Text label="Frase" rows={2} max={400} value={dress.quote} onChange={(quote) => section("dress_code", { quote })} />
+          <p className="adm-hint"><b>Colores reservados</b>: los que los invitados no deben usar (por ejemplo, el blanco para la novia). Solo los muestra la plantilla Retrato.</p>
+          <List items={dress.reserved ?? []} max={8} addLabel="Agregar color reservado" onChange={(reserved) => section("dress_code", { reserved })}
+            blank={{ name: "", color: "#FFFFFF" }}
+            render={(it, patch) => (
+              <div className="adm-grid">
+                <Text label="Nombre" max={30} value={it.name} placeholder="Blanco" onChange={(name) => patch({ name })} />
+                <label className="ed-color">
+                  <input type="color" value={it.color} onChange={(e) => patch({ color: e.target.value })} />
+                  Color
+                </label>
+              </div>
+            )} />
         </Panel>
 
         <Panel title="Mesa de regalos" enabled={gifts.enabled} onToggle={toggle("gifts")}>
           <Text label="Mensaje" rows={3} max={800} value={gifts.body} onChange={(body) => section("gifts", { body })} />
+          <p className="adm-hint"><b>Foto de fondo de la sección</b> (opcional). Solo la muestra la plantilla Retrato; mejor una foto horizontal. Se oscurece un poco para que el texto se lea.</p>
+          <PhotoField eventId={eventId} path={c.gifts?.image} alt="Foto de la mesa de regalos" onChange={(image) => section("gifts", { image })} />
           <div className="adm-grid">
             <Text label="Texto del botón" max={60} value={gifts.button_label} onChange={(button_label) => section("gifts", { button_label })} />
             <Text label="Enlace (https://…)" type="url" max={500} value={c.gifts?.url ?? ""} onChange={(url) => section("gifts", { url })} />
           </div>
         </Panel>
 
+        <Panel title="Trivia de los novios" enabled={!!trivia.enabled} onToggle={toggle("trivia")}>
+          <p className="adm-hint">Solo la muestra la plantilla Retrato, después de «¿Nos acompañas?». Cada pregunta tiene una respuesta correcta y de una a tres incorrectas; el invitado ve su puntuación al final. Una pregunta sin enunciado o sin respuestas no se muestra.</p>
+          <Text label="Subtítulo" max={60} value={trivia.title} onChange={(title) => section("trivia", { title })} />
+          <List items={trivia.items} max={10} addLabel="Agregar pregunta" onChange={(items) => section("trivia", { items })}
+            blank={{ q: "", correct: "", wrong: ["", "", ""], note: "" }}
+            render={(it, patch) => {
+              const setWrong = (k: number, v: string) => patch({ wrong: [0, 1, 2].map((j) => (j === k ? v : it.wrong[j] ?? "")) });
+              return (
+                <>
+                  <Text label="Pregunta" max={160} value={it.q} placeholder="¿Dónde nos conocimos?" onChange={(q) => patch({ q })} />
+                  <div className="adm-grid">
+                    <Text label="Respuesta correcta" max={80} value={it.correct} onChange={(correct) => patch({ correct })} />
+                    <Text label="Incorrecta 1" max={80} value={it.wrong[0] ?? ""} onChange={(v) => setWrong(0, v)} />
+                    <Text label="Incorrecta 2 (opcional)" max={80} value={it.wrong[1] ?? ""} onChange={(v) => setWrong(1, v)} />
+                    <Text label="Incorrecta 3 (opcional)" max={80} value={it.wrong[2] ?? ""} onChange={(v) => setWrong(2, v)} />
+                  </div>
+                  <Text label="Anécdota (aparece al contestar)" max={200} value={it.note} onChange={(note) => patch({ note })} />
+                </>
+              );
+            }} />
+        </Panel>
+
         <Panel title="Hospedaje" enabled={lodging.enabled} onToggle={toggle("lodging")}>
           <List items={lodging.items} max={10} addLabel="Agregar hotel" onChange={(items) => section("lodging", { items })}
-            blank={{ name: "", address: "" }}
+            blank={{ name: "", address: "", map_query: "" }}
             render={(h, patch) => (
               <div className="adm-grid">
                 <Text label="Hotel" max={120} value={h.name} onChange={(name) => patch({ name })} />
                 <Text label="Dirección / distancia" max={200} value={h.address} onChange={(address) => patch({ address })} />
+                <Text label="Búsqueda o enlace de Google Maps" max={600} value={h.map_query ?? ""} placeholder="Nombre del hotel + ciudad, o pega el enlace de Maps" onChange={(map_query) => patch({ map_query })} />
               </div>
             )} />
         </Panel>
@@ -539,11 +665,22 @@ export function Editor({ eventId, initial, publicPath, isPublished }: {
             )} />
         </Panel>
 
+        <Panel title="Confirmación de asistencia">
+          <label className="adm-check">
+            <input type="checkbox" checked={!!c.rsvp?.ask_diet} onChange={(e) => setContent({ rsvp: { ask_diet: e.target.checked } })} />
+            Preguntar a cada invitado su alimentación y alergias
+          </label>
+          <p className="adm-hint">
+            Son datos de salud: el invitado ve que solo se usan para planear el menú, y se borran junto con el resto de los datos de invitados.
+            Verás un resumen para el menú en la página del evento.
+          </p>
+        </Panel>
+
         <Panel title="Pie de página">
           <div className="adm-grid">
             <Text label="Monograma" max={20} value={c.footer?.monogram ?? ""} placeholder="I | A"
               onChange={(monogram) => setContent({ footer: { monogram, line: c.footer?.line ?? "" } })} />
-            <Text label="Línea de texto" max={120} value={c.footer?.line ?? ""} placeholder="27 · 02 · 2027 · Colima"
+            <Text label="Línea de texto" rows={2} max={120} value={c.footer?.line ?? ""} placeholder="27 · 02 · 2027 · Colima"
               onChange={(line) => setContent({ footer: { monogram: c.footer?.monogram ?? "", line } })} />
           </div>
         </Panel>
@@ -557,28 +694,26 @@ export function Editor({ eventId, initial, publicPath, isPublished }: {
               <option value="volcanes-colima">Volcanes de Colima</option>
             </select>
           </label>
-          {(["light", "dark"] as const).map((mode) => (
-            <div key={mode}>
-              <p className="adm-hint">{mode === "light" ? "Modo claro" : "Modo oscuro (si el dispositivo lo usa)"}</p>
-              <div className="ed-colors">
-                {COLOR_LABELS.map(([key, label]) => (
-                  <label key={key} className="ed-color">
-                    <input type="color" value={palette(mode)[key] ?? "#000000"} onChange={(e) => setColor(mode, key, e.target.value)} />
-                    {label}
-                  </label>
-                ))}
-              </div>
-            </div>
-          ))}
-          <button type="button" className="adm-btn adm-ghost" onClick={() => setState((s) => ({ ...s, theme: { ...s.theme, light: DEFAULT_THEME.light, dark: DEFAULT_THEME.dark } }))}>
+          <div className="ed-colors">
+            {COLOR_LABELS.map(([key, label]) => (
+              <label key={key} className="ed-color">
+                <input type="color" value={palette()[key] ?? "#000000"} onChange={(e) => setColor(key, e.target.value)} />
+                {label}
+              </label>
+            ))}
+          </div>
+          <button type="button" className="adm-btn adm-ghost" onClick={() => setState((s) => ({ ...s, theme: { ...s.theme, light: DEFAULT_THEME.light } }))}>
             Restablecer colores
+          </button>
+          <button type="button" className="adm-btn adm-ghost" onClick={() => setState((s) => ({ ...s, theme: { ...s.theme, light: { ...TEMPLATES[s.template].theme.light } } }))}>
+            Usar los colores de la plantilla «{TEMPLATES[state.template].name}»
           </button>
         </Panel>
       </div>
 
       <aside className="ed-preview" aria-label="Vista previa">
-        <iframe key={previewKey} src={`/app/${eventId}/vista-previa`} title="Vista previa de la invitación" />
-        <p className="adm-hint">Muestra la última versión guardada.</p>
+        <iframe ref={frame} key={previewKey} src={`/app/${eventId}/vista-previa`} title="Vista previa de la invitación" />
+        <p className="adm-hint">Se actualiza al escribir. Los cambios no se guardan hasta que pulses Guardar.</p>
       </aside>
     </div>
   );

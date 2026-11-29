@@ -1,17 +1,21 @@
+import { DEFAULT_THEME } from "./event-starter";
 import { z } from "zod";
 
 // Todo lo que el cliente puede editar. Cada sección es opcional: si falta o tiene
 // enabled=false, no se muestra. Los textos se renderizan siempre como texto (nunca HTML).
-export const MAX_GALLERY = 10;
+export const MAX_GALLERY = 15;
 const str = (max: number) => z.string().max(max).default("");
 const flag = z.boolean().default(true);
 const httpUrl = z.url({ protocol: /^https?$/ }).max(500);
 // Solo rutas de nuestro bucket (<event_id>/<uuid>.webp): nunca URLs externas arbitrarias.
 const MEDIA_PATH = /^[0-9a-f-]{36}\/[0-9a-f-]{36}\.webp$/;
 const mediaPath = z.string().regex(MEDIA_PATH);
+const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/); // los colores ya validados se pueden inyectar en estilos
 // Música: <event_id>/<uuid>.mp3 en el bucket de audio.
 const AUDIO_PATH = /^[0-9a-f-]{36}\/[0-9a-f-]{36}\.mp3$/;
 const audioPath = z.string().regex(AUDIO_PATH);
+const VIDEO_PATH = /^[0-9a-f-]{36}\/[0-9a-f-]{36}\.mp4$/;
+const videoPath = z.string().regex(VIDEO_PATH);
 
 export const contentSchema = z.object({
   hero: z.object({
@@ -21,6 +25,7 @@ export const contentSchema = z.object({
     image: mediaPath.optional(),
     image_alt: str(160),
   }).default({ title: "", date_label: "", subtitle: "", image_alt: "" }),
+  story: z.object({ enabled: flag, title: str(120), body: str(3000) }).optional(),
   welcome: z.object({
     enabled: flag, eyebrow: str(80), heading: str(120), heading_script: str(60),
     body: str(1200), quote: str(400),
@@ -33,26 +38,55 @@ export const contentSchema = z.object({
   venues: z.object({
     enabled: flag, eyebrow: str(80),
     items: z.array(z.object({
-      label: str(80), name: str(120), time: str(40), address: str(200), map_query: str(200),
+      label: str(80), name: str(120), time: str(40), address: str(200), map_query: str(600),
+      image: mediaPath.optional(), // foto de fondo de la tarjeta (solo la usan algunas plantillas)
+      // Encuadre de la foto: punto que queda al centro (0-100 %) y acercamiento (1 = ajustada a la tarjeta).
+      image_x: z.number().min(0).max(100).optional(),
+      image_y: z.number().min(0).max(100).optional(),
+      image_zoom: z.number().min(1).max(3).optional(),
     })).max(6).default([]),
   }).optional(),
   schedule: z.object({
     enabled: flag,
     items: z.array(z.object({ time: str(40), label: str(160) })).max(30).default([]),
   }).optional(),
-  dress_code: z.object({ enabled: flag, body: str(800), quote: str(400) }).optional(),
+  dress_code: z.object({
+    enabled: flag, body: str(800), quote: str(400),
+    label: str(40), // etiqueta grande, p. ej. "Formal" o "Etiqueta rigurosa" (la usa Retrato)
+    reserved: z.array(z.object({ name: str(30), color: hex })).max(8).default([]), // colores que no deben usar los invitados (los usa Retrato)
+  }).optional(),
   gifts: z.object({
     enabled: flag, body: str(800), button_label: str(60), url: httpUrl.optional(),
+    image: mediaPath.optional(), // foto de fondo de la sección (solo la usan algunas plantillas)
   }).optional(),
   lodging: z.object({
     enabled: flag,
-    items: z.array(z.object({ name: str(120), address: str(200) })).max(10).default([]),
+    items: z.array(z.object({ name: str(120), address: str(200), map_query: str(600).default("") })).max(10).default([]),
   }).optional(),
   faq: z.object({
     enabled: flag,
     items: z.array(z.object({ q: str(200), a: str(1200) })).max(20).default([]),
   }).optional(),
+  // Pantalla de entrada (solo la usa Retrato): monograma, frase y botón. Al tocar el botón empieza la música.
+  intro: z.object({
+    enabled: z.boolean().default(false),
+    monogram: mediaPath.optional(), // mejor PNG con fondo transparente y trazo oscuro
+    video: videoPath.optional(),    // video de fondo (MP4 corto, sin sonido, en bucle)
+    poster: mediaPath.optional(),   // primer cuadro del video: se ve mientras carga o si el dispositivo no lo reproduce
+    phrase: str(80),
+    button_label: str(40),
+  }).optional(),
+  // Trivia de los novios (solo la muestra Retrato): preguntas con una respuesta correcta y hasta tres incorrectas.
+  trivia: z.object({
+    enabled: z.boolean().default(false),
+    title: str(60),
+    items: z.array(z.object({
+      q: str(160), correct: str(80), wrong: z.array(str(80)).max(3).default([]), note: str(200),
+    })).max(10).default([]),
+  }).optional(),
   footer: z.object({ monogram: str(20), line: str(120) }).optional(),
+  // Confirmación de asistencia: ¿se pregunta alimentación y alergias? (datos de salud: solo si el anfitrión lo activa)
+  rsvp: z.object({ ask_diet: z.boolean().default(false) }).optional(),
   // El cliente sube su propio MP3 y declara tener derecho a usarlo (ver /terminos).
   music: z.object({
     enabled: flag,
@@ -74,8 +108,7 @@ const palette = z.object({
 
 export const themeSchema = z.object({
   hero_art: z.string().max(40).optional(),
-  light: palette.optional(),
-  dark: palette.optional(),
+  light: palette.optional(), // una sola paleta: la invitación se ve igual sin importar el modo del dispositivo
 });
 
 export type EventContent = z.infer<typeof contentSchema>;
@@ -83,14 +116,11 @@ export type EventTheme = z.infer<typeof themeSchema>;
 
 // Los colores ya están validados como #RRGGBB, así que es seguro inyectarlos en un <style>.
 export function themeCss(theme: EventTheme): string {
-  const vars = (p?: Record<string, string | undefined>) =>
-    Object.entries(p ?? {}).filter(([, v]) => v).map(([k, v]) => `--${k}:${v}`).join(";");
-  const light = vars(theme.light);
-  const dark = vars(theme.dark);
-  return [
-    light && `:root{${light}}`,
-    dark && `@media (prefers-color-scheme: dark){:root{${dark}}}`,
-  ].filter(Boolean).join("\n");
+  const light = Object.entries({ ...DEFAULT_THEME.light, ...theme.light })
+    .filter(([, v]) => v).map(([k, v]) => `--${k}:${v}`).join(";");
+  const vars = `${light};--err:#9A3B2E;color-scheme:light`;
+  // Se repite en el modo oscuro para anular la paleta oscura global: la invitación nunca cambia de color.
+  return `:root{${vars}}\n@media (prefers-color-scheme: dark){:root{${vars}}}`;
 }
 
 // ── Fechas ──
@@ -116,22 +146,14 @@ export function zonedMidnightUtc(isoDate: string, timeZone: string) {
   return guess - offsetMs(first, timeZone);
 }
 
-export function googleCalendarUrl(title: string, isoDate: string, location: string) {
-  const compact = (iso: string) => iso.replaceAll("-", "");
-  const next = new Date(`${isoDate}T00:00:00Z`);
-  next.setUTCDate(next.getUTCDate() + 1);
-  const q = new URLSearchParams({
-    action: "TEMPLATE",
-    text: title,
-    dates: `${compact(isoDate)}/${compact(next.toISOString().slice(0, 10))}`,
-    location,
-  });
-  return `https://calendar.google.com/calendar/render?${q}`;
-}
-
 // ── Fotos ──
 export const MEDIA_BUCKET = "event-media";
 export const AUDIO_BUCKET = "event-audio";
+export const VIDEO_BUCKET = "event-video";
+
+export function videoUrl(path: string) {
+  return `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/${VIDEO_BUCKET}/${path}`;
+}
 
 export function audioUrl(path: string) {
   return `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/${AUDIO_BUCKET}/${path}`;
