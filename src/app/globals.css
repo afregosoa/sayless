@@ -183,7 +183,7 @@ footer .mono{font-family:var(--display);font-size:34px;letter-spacing:.1em}
 .ed-preview{display:none}
 @media (min-width:1100px){
   .ed-preview{display:flex;flex-direction:column;gap:8px;position:sticky;top:12px}
-  .ed-preview iframe{width:100%;height:calc(100vh - 64px);border:1px solid var(--line);background:var(--paper)}
+  .ed-preview iframe{width:100%;max-width:390px;align-self:center;height:calc(100vh - 64px);border:1px solid var(--line);background:var(--paper)} /* ancho de un celular: lo que se ve aquí es lo que ve el invitado */
 }
 .adm-controls{display:flex;flex-direction:column;gap:6px;align-items:flex-start}.adm-controls .adm-select{padding:6px}
 .adm-edit{display:flex;flex-direction:column;gap:8px;width:100%;padding:12px;background:var(--paper);border:1px solid var(--line)}

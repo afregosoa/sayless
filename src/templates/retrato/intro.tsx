@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { PREVIEW_INTRO } from "@/lib/preview-message";
 
 // Pantalla de entrada: el monograma aparece enfocándose, después la frase y el botón. Al tocarlo empieza la música
@@ -44,6 +44,13 @@ export function Intro({ monogram, names, phrase, button, hasMusic, preview, vide
   const skipVideo = useSkipVideo();
   const dark = useDarkPaper();
   const hasVideo = !!video || !!poster;
+  const videoEl = useRef<HTMLVideoElement>(null);
+
+  // Con el "modo de bajo consumo" de iPhone (y a veces con ahorro de batería) el navegador no arranca solo el video, aunque
+  // no tenga sonido: se queda en la imagen de respaldo. Sí lo deja reproducir cuando el invitado toca la pantalla, así que
+  // se intenta al cargar y de nuevo en el primer toque (cualquier toque, no solo el del botón).
+  const playVideo = () => { void videoEl.current?.play().catch(() => {}); };
+  useEffect(playVideo, [run, skipVideo, video]);
 
   useEffect(() => {
     if (phase !== "idle") return;
@@ -78,6 +85,7 @@ export function Intro({ monogram, names, phrase, button, hasMusic, preview, vide
 
   function openIt() {
     if (phase !== "idle") return;
+    playVideo();
     if (hasMusic) window.dispatchEvent(new Event("sayless:play"));
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       release();
@@ -91,10 +99,10 @@ export function Intro({ monogram, names, phrase, button, hasMusic, preview, vide
   if (phase === "open") return null;
 
   return (
-    <div className={`rt-intro${hasVideo ? " has-video" : ""}${dark ? " is-dark" : ""}`} key={run} data-phase={phase} style={poster ? { backgroundImage: `url(${poster})` } : undefined} role="dialog" aria-modal="true" aria-label="Abrir invitación">
+    <div className={`rt-intro${hasVideo ? " has-video" : ""}${dark ? " is-dark" : ""}`} key={run} data-phase={phase} onPointerDown={playVideo} style={poster ? { backgroundImage: `url(${poster})` } : undefined} role="dialog" aria-modal="true" aria-label="Abrir invitación">
       <noscript><style>{".rt-intro{display:none!important}.rt-intro-wait .rt-top,.rt-intro-wait .rt-names span,.rt-intro-wait .rt-date,.rt-intro-wait .rt-place,.rt-intro-wait .rt-hero .rt-btn,.rt-intro-wait .rt-scroll,.rt-intro-wait .mp-toggle{opacity:1!important}"}</style></noscript>
       {video && !skipVideo && (
-        <video className="rt-intro-video" src={video} poster={poster ?? undefined} autoPlay muted loop playsInline preload="auto" aria-hidden="true" />
+        <video ref={videoEl} className="rt-intro-video" src={video} poster={poster ?? undefined} autoPlay muted loop playsInline preload="auto" aria-hidden="true" />
       )}
       {hasVideo && <span className="rt-intro-shade" aria-hidden="true" />}
       <div className="rt-intro-in">
