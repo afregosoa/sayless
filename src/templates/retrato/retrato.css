@@ -9,11 +9,11 @@
 .rt-hero{position:relative;min-height:100svh;display:flex;align-items:flex-end;justify-content:center;text-align:center;background:var(--accent);color:#fff;overflow:hidden}
 .rt-hero-img{object-fit:cover}
 .rt-hero.has-photo::after{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(to bottom,rgba(0,0,0,.6) 0%,rgba(0,0,0,.28) 24%,rgba(0,0,0,0) 42%,rgba(0,0,0,0) 62%,rgba(0,0,0,.7) 100%)}
-.rt-top{margin:0 0 14px;text-align:center;font-family:var(--tpl-top,var(--tpl-display,var(--display))),var(--tpl-display,var(--display)),serif;font-weight:400;font-size:clamp(11px,2.9vw,16px);line-height:1.2;letter-spacing:.12em;text-transform:none;text-shadow:0 2px 18px rgba(0,0,0,.45)}
+.rt-top{margin:0 0 14px;text-align:center;font-family:var(--tpl-top,var(--tpl-display,var(--display))),var(--tpl-display,var(--display)),serif;font-weight:400;font-size:clamp(13px,3.5vw,18px);line-height:1.2;letter-spacing:.12em;text-transform:none;text-shadow:0 2px 18px rgba(0,0,0,.45)}
 .rt-hero-in{position:relative;z-index:2;width:100%;max-width:900px;min-height:100svh;padding:80px 20px 88px;display:flex;flex-direction:column;align-items:center;justify-content:space-between}
 /* Nombres arriba y fecha, lugar y calendario abajo: el centro de la foto queda libre para que se vean las caras */
 .rt-hero-top,.rt-hero-bottom{display:flex;flex-direction:column;align-items:center}
-.rt-names{font-family:var(--tpl-names,var(--tpl-display,var(--display))),cursive!important;font-weight:400!important;text-transform:none;font-size:clamp(48px,15vw,112px);line-height:1;letter-spacing:0!important;margin:0!important;text-shadow:0 2px 30px rgba(0,0,0,.35)}
+.rt-names{font-family:var(--tpl-names,var(--tpl-display,var(--display))),cursive!important;font-weight:400!important;text-transform:none;font-size:clamp(54px,17vw,112px);line-height:1;letter-spacing:0!important;margin:0!important;text-shadow:0 2px 30px rgba(0,0,0,.35)}
 .rt-names span{display:block}
 /* Entrada de la portada: del desenfoque a la nitidez, por capas */
 .rt-top,.rt-names span,.rt-date,.rt-place{animation:rt-focus 1.7s ease-out backwards} /* "backwards" (no "both"): al terminar no se queda aplicado ningún filtro, que dejaba el texto fino algo borroso */
