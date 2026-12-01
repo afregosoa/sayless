@@ -84,12 +84,16 @@ export function Retrato({ event, code, guest, preview }: TemplateProps) {
       <header id="inicio" className={`rt-hero tpl-bleed${photo ? " has-photo" : ""}`}>
         {photo && <Image className="rt-hero-img" src={photo} alt={c.hero.image_alt} fill sizes="100vw" priority />}
         <div className="rt-hero-in">
-          <p className="rt-top">Estás invitado a la boda de</p>
-          <h1 className="rt-names">{parts.map((p, i) => <span key={i} className={p.connector ? "rt-conn" : undefined}>{p.text}</span>)}</h1>
-          {c.hero.date_label && <p className="rt-date">{c.hero.date_label}</p>}
-          {c.hero.subtitle && <p className="rt-place">{c.hero.subtitle}</p>}
-          <MusicSlot event={event} preview={preview} cover={false} autoOnScroll floating />
-          {event.calendar && <AddToCalendar cal={event.calendar} slug={event.slug} className="rt-btn rt-btn-light" />}
+          <div className="rt-hero-top">
+            <p className="rt-top">Estás invitado a la boda de</p>
+            <h1 className="rt-names">{parts.map((p, i) => <span key={i} className={p.connector ? "rt-conn" : undefined}>{p.text}</span>)}</h1>
+          </div>
+          <div className="rt-hero-bottom">
+            {c.hero.date_label && <p className="rt-date">{c.hero.date_label}</p>}
+            {c.hero.subtitle && <p className="rt-place">{c.hero.subtitle}</p>}
+            <MusicSlot event={event} preview={preview} cover={false} autoOnScroll floating />
+            {event.calendar && <AddToCalendar cal={event.calendar} slug={event.slug} className="rt-btn rt-btn-light" />}
+          </div>
         </div>
         <a className="rt-scroll" href="#bienvenida" aria-label="Seguir"><span /></a>
       </header>
