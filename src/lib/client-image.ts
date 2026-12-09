@@ -4,10 +4,10 @@
 const MAX_SIDE = 2000;
 export const MAX_UPLOAD_BYTES = 4 * 1024 * 1024;
 
-export async function prepareImage(file: File): Promise<File> {
+export async function prepareImage(file: File, maxSide: number = MAX_SIDE): Promise<File> {
   try {
     const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
-    const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height));
+    const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
     const canvas = document.createElement("canvas");
     canvas.width = Math.round(bitmap.width * scale);
     canvas.height = Math.round(bitmap.height * scale);

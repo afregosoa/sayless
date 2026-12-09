@@ -5,7 +5,7 @@ import { Reveal } from "@/components/landing/reveal";
 import { mediaUrl, videoUrl } from "@/lib/event-content";
 import { triviaItems } from "@/lib/trivia";
 import { DEFAULT_THEME } from "@/lib/event-starter";
-import { galleryImages, heroImage, Lines, mapsHref, MusicSlot, on, RsvpSlot } from "../shared";
+import { galleryImages, giftsLink, heroImage, Lines, mapsHref, MusicSlot, on, RsvpSlot } from "../shared";
 import type { TemplateProps } from "../types";
 import "../reset.css";
 import "./retrato.css";
@@ -70,6 +70,7 @@ export function Retrato({ event, code, guest, preview }: TemplateProps) {
 
   // Solo cuentan las preguntas completas: con enunciado, respuesta correcta y al menos una incorrecta.
   const trivia = triviaItems(c);
+  const gift = giftsLink(event);
 
   // Pantalla de entrada: en la vista previa del editor solo se muestra al pedirlo ("Probar la entrada"); en las demos de la galería no.
   const intro = on(c.intro) && !event.demo ? c.intro : null;
@@ -172,7 +173,7 @@ export function Retrato({ event, code, guest, preview }: TemplateProps) {
       {on(c.gifts) && (
         <Section id="regalos" title="Regalos" bg={event.demo?.gifts ?? (c.gifts.image ? mediaUrl(c.gifts.image) : null)}>
           {c.gifts.body && <p className="rt-text rt-story">{c.gifts.body}</p>}
-          {c.gifts.url && <p><a className={`rt-btn${event.demo?.gifts || c.gifts.image ? " rt-btn-light" : ""}`} href={c.gifts.url} target="_blank" rel="noopener">{c.gifts.button_label || "Ver mesa de regalos"}</a></p>}
+          {gift && <p><a className={`rt-btn${event.demo?.gifts || c.gifts.image ? " rt-btn-light" : ""}`} href={gift.href} {...(gift.external ? { target: "_blank", rel: "noopener" } : {})}>{c.gifts.button_label || "Ver mesa de regalos"}</a></p>}
         </Section>
       )}
 

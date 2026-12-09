@@ -18,6 +18,18 @@ export async function POST(request: Request) {
     return new Response("Firma inválida", { status: 400 });
   }
 
+  // Regalos de la mesa de regalos: se manejan aparte y NUNCA marcan la invitación como pagada.
+  if (
+    event.type === "checkout.session.completed" || event.type === "checkout.session.async_payment_succeeded" ||
+    event.type === "checkout.session.async_payment_failed" || event.type === "checkout.session.expired"
+  ) {
+    const session = event.data.object as Stripe.Checkout.Session;
+    if (session.metadata?.kind === "gift") {
+      const ok = await handleGift(event.type, session);
+      return ok ? new Response("ok") : new Response("Error al registrar el regalo", { status: 500 }); // Stripe reintenta
+    }
+  }
+
   if (event.type === "checkout.session.completed" || event.type === "checkout.session.async_payment_succeeded") {
     const session = event.data.object as Stripe.Checkout.Session;
     if (session.payment_status === "paid") {
@@ -71,5 +83,54 @@ async function fulfill(session: Stripe.Checkout.Session): Promise<boolean> {
     return false;
   }
   if (!matched) console.error("Stripe webhook: pago sin evento válido, revisar a mano", session.id);
+  return true;
+}
+
+// Pedidos de la mesa de regalos. Es idempotente: un reintento de Stripe no cambia un pedido que ya está pagado.
+async function handleGift(type: string, session: Stripe.Checkout.Session): Promise<boolean> {
+  const orderId = z.uuid().safeParse(session.metadata?.order_id);
+  if (!orderId.success) {
+    console.error("Stripe webhook: regalo sin pedido válido", session.id);
+    return true; // no tiene arreglo reintentando
+  }
+  const db = supabaseAdmin();
+  const email = session.customer_details?.email ?? session.customer_email ?? null;
+
+  const paid =
+    type === "checkout.session.async_payment_succeeded" || (type === "checkout.session.completed" && session.payment_status === "paid");
+  if (paid) {
+    // Con qué se pagó (tarjeta, OXXO, SPEI): informativo; si falla la consulta, el pago se registra igual.
+    let method: string | null = null;
+    try {
+      const pi = typeof session.payment_intent === "string" ? session.payment_intent : session.payment_intent?.id;
+      if (pi) {
+        const full = await getStripe().paymentIntents.retrieve(pi, { expand: ["payment_method"] });
+        method = typeof full.payment_method === "object" && full.payment_method ? full.payment_method.type : null;
+      }
+    } catch { /* ver nota arriba */ }
+
+    const { data: order } = await db.from("gift_orders").select("id, total_cents, status").eq("id", orderId.data).maybeSingle();
+    if (!order) { console.error("Stripe webhook: pedido de regalo no encontrado", orderId.data); return true; }
+    if (order.total_cents !== session.amount_total) {
+      console.error("Stripe webhook: el monto cobrado no coincide con el pedido", { order: order.total_cents, cobrado: session.amount_total, session: session.id });
+    }
+    const { error } = await db.from("gift_orders")
+      .update({ status: "paid", paid_at: new Date().toISOString(), buyer_email: email, payment_method: method, stripe_session_id: session.id })
+      .eq("id", orderId.data)
+      .neq("status", "paid"); // un pago tardío de un pedido ya expirado también se registra: el dinero ya entró
+    if (error) { console.error("Stripe webhook: no se pudo marcar el regalo como pagado", error); return false; }
+    return true;
+  }
+
+  if (type === "checkout.session.completed") {
+    // Pagos diferidos (OXXO, SPEI): la ficha ya se generó pero el dinero aún no llega. Sigue pendiente; solo se guarda el correo.
+    await db.from("gift_orders").update({ buyer_email: email, stripe_session_id: session.id }).eq("id", orderId.data).eq("status", "pending");
+    return true;
+  }
+
+  // Pago diferido que falló o sesión que venció: se libera la reserva (solo si seguía pendiente).
+  const status = type === "checkout.session.expired" ? "expired" : "failed";
+  const { error } = await db.from("gift_orders").update({ status }).eq("id", orderId.data).eq("status", "pending");
+  if (error) { console.error("Stripe webhook: no se pudo cerrar el pedido de regalo", error); return false; }
   return true;
 }

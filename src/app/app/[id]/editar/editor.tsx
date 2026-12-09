@@ -634,6 +634,12 @@ export function Editor({ eventId, eventType, initial, publicPath, isPublished }:
             <Text label="Texto del botón" max={60} value={gifts.button_label} onChange={(button_label) => section("gifts", { button_label })} />
             <Text label="Enlace (https://…)" type="url" max={500} value={c.gifts?.url ?? ""} onChange={(url) => section("gifts", { url })} />
           </div>
+          <p className="adm-hint">
+            <b>Catálogo de experiencias</b>: los regalos (con foto, precio, cantidad y categoría) se administran en su propia página.
+            Si hay regalos, el botón de esta sección lleva a tu mesa de regalos (<code>/tu-direccion/regalos</code>), donde el invitado los agrega al carrito
+            y paga con tarjeta, OXXO o SPEI; sin regalos, el botón usa el enlace de arriba.
+          </p>
+          <Link className="adm-btn adm-ghost" href={`/app/${eventId}/regalos`}>Administrar regalos →</Link>
         </Panel>
 
         <Panel title="Trivia de los novios" enabled={!!trivia.enabled} onToggle={toggle("trivia")}>

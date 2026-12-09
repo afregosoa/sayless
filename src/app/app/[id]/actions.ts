@@ -325,6 +325,9 @@ export async function anonymizeGuests(eventId: string, confirmation: string): Pr
   const guestIds = (data ?? []).map((g) => g.id);
   if (guestIds.length) await supabaseAdmin().from("guest_members").update({ name: null, diet: [], allergies: null }).in("guest_id", guestIds);
 
+  // Quien regaló también es un invitado: se borran su nombre, correo y mensaje (se conservan montos y regalos).
+  await supabaseAdmin().from("gift_orders").update({ buyer_name: "", buyer_email: null, message: null }).eq("event_id", eventId);
+
   await audit(owner.id, eventId, "guests_anonymized", { count: data?.length ?? 0, reason: "owner_request" });
   revalidatePath(`/app/${eventId}`);
   return { ok: `Datos eliminados de ${data?.length ?? 0} invitados.` };

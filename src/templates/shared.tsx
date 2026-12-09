@@ -31,6 +31,13 @@ function mapsLink(text: string): string | null {
 export const mapsHref = (query: string) =>
   mapsLink(query) ?? `https://www.google.com/maps/search/?${new URLSearchParams({ api: "1", query })}`;
 
+/** Dónde lleva el botón de la mesa de regalos: la página propia del evento si tiene catálogo; si no, el enlace externo que puso el cliente. */
+export function giftsLink(event: TemplateProps["event"]): { href: string; external: boolean } | null {
+  if (!event.demo && event.giftCatalog) return { href: `/${event.slug}/regalos`, external: false };
+  const url = event.content.gifts?.url;
+  return url ? { href: url, external: true } : null;
+}
+
 /** Foto de portada (o la de muestra en el catálogo). */
 export const heroImage = (event: TemplateProps["event"]) =>
   event.demo?.hero ?? (event.content.hero.image ? mediaUrl(event.content.hero.image) : null);

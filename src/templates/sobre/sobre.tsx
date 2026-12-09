@@ -2,7 +2,7 @@ import Image from "next/image";
 import { AddToCalendar } from "@/components/add-to-calendar";
 import { Countdown } from "@/components/countdown";
 import { Reveal } from "@/components/landing/reveal";
-import { flatTitle, galleryImages, heroImage, Lines, mapsHref, MusicSlot, on, RsvpSlot } from "../shared";
+import { flatTitle, galleryImages, giftsLink, heroImage, Lines, mapsHref, MusicSlot, on, RsvpSlot } from "../shared";
 import type { TemplateProps } from "../types";
 import "../reset.css";
 import "./sobre.css";
@@ -36,6 +36,7 @@ const initials = (title: string) =>
 export function Sobre({ event, code, guest, preview }: TemplateProps) {
   const c = event.content;
   const title = flatTitle(event);
+  const gift = giftsLink(event);
   const photo = heroImage(event);
   const photos = galleryImages(event);
   const hasMusic = !!c.music?.enabled && !!c.music.path;
@@ -153,7 +154,7 @@ export function Sobre({ event, code, guest, preview }: TemplateProps) {
             <section className="so-sec" aria-labelledby="regalos-h">
               <Title eyebrow="Con cariño" id="regalos-h">Mesa <span className="so-script">de regalos</span></Title>
               {c.gifts.body && <p className="so-text">{c.gifts.body}</p>}
-              {c.gifts.url && <p className="so-center"><a className="so-btn" href={c.gifts.url} target="_blank" rel="noopener">{c.gifts.button_label || "Ver mesa de regalos"}</a></p>}
+              {gift && <p className="so-center"><a className="so-btn" href={gift.href} {...(gift.external ? { target: "_blank", rel: "noopener" } : {})}>{c.gifts.button_label || "Ver mesa de regalos"}</a></p>}
             </section>
           </Reveal>
         )}

@@ -3,12 +3,13 @@ import { AddToCalendar } from "@/components/add-to-calendar";
 import { Countdown } from "@/components/countdown";
 import { HeroArt } from "@/components/hero-art";
 import { mediaUrl } from "@/lib/event-content";
-import { Lines, MusicSlot, on, RsvpSlot, mapsHref } from "./shared";
+import { giftsLink, Lines, MusicSlot, on, RsvpSlot, mapsHref } from "./shared";
 import type { TemplateProps } from "./types";
 
 // Plantilla "Editorial": una sola columna, tipografía clásica y la silueta de los volcanes de Colima.
 export function Editorial({ event, code, guest, preview }: TemplateProps) {
   const { content: c, theme } = event;
+  const gift = giftsLink(event);
 
   return (
     <div className="wrap">
@@ -130,9 +131,9 @@ export function Editorial({ event, code, guest, preview }: TemplateProps) {
           <p className="eyebrow">Mesa de regalos</p>
           <h2 id="regalos-h">Mesa <em>de regalos</em></h2>
           {c.gifts.body && <p>{c.gifts.body}</p>}
-          {c.gifts.url && (
+          {gift && (
             <div className="row">
-              <a className="btn ghost" href={c.gifts.url} target="_blank" rel="noopener">
+              <a className="btn ghost" href={gift.href} {...(gift.external ? { target: "_blank", rel: "noopener" } : {})}>
                 {c.gifts.button_label || "Ver mesa de regalos"}
               </a>
             </div>

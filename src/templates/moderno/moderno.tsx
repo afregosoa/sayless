@@ -2,7 +2,7 @@ import Image from "next/image";
 import { AddToCalendar } from "@/components/add-to-calendar";
 import { Countdown } from "@/components/countdown";
 import { Reveal } from "@/components/landing/reveal";
-import { flatTitle, galleryImages, heroImage, Lines, mapsHref, MusicSlot, on, RsvpSlot } from "../shared";
+import { flatTitle, galleryImages, giftsLink, heroImage, Lines, mapsHref, MusicSlot, on, RsvpSlot } from "../shared";
 import type { TemplateProps } from "../types";
 import "../reset.css";
 import "./moderno.css";
@@ -29,6 +29,7 @@ function Block({ n, title, id, children, tone }: { n: string; title: React.React
 export function Moderno({ event, code, guest, preview }: TemplateProps) {
   const c = event.content;
   const title = flatTitle(event);
+  const gift = giftsLink(event);
   const photo = heroImage(event);
   const photos = galleryImages(event);
   const short = title.replace(/\s+/g, " ").split(/\s*&\s*|\s+y\s+/i).map((n) => n.trim().charAt(0).toUpperCase()).join("&") || title;
@@ -136,7 +137,7 @@ export function Moderno({ event, code, guest, preview }: TemplateProps) {
       {on(c.gifts) && (
         <Block n={num()} title="Regalos">
           {c.gifts.body && <p className="md-text">{c.gifts.body}</p>}
-          {c.gifts.url && <p><a className="md-pill md-pill-solid" href={c.gifts.url} target="_blank" rel="noopener">{c.gifts.button_label || "Ver mesa de regalos"} ↗</a></p>}
+          {gift && <p><a className="md-pill md-pill-solid" href={gift.href} {...(gift.external ? { target: "_blank", rel: "noopener" } : {})}>{c.gifts.button_label || "Ver mesa de regalos"}{gift.external ? " ↗" : ""}</a></p>}
         </Block>
       )}
 

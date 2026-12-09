@@ -2,7 +2,7 @@ import Image from "next/image";
 import { AddToCalendar } from "@/components/add-to-calendar";
 import { Countdown } from "@/components/countdown";
 import { Reveal } from "@/components/landing/reveal";
-import { galleryImages, heroImage, Lines, mapsHref, MusicSlot, on, RsvpSlot } from "../shared";
+import { galleryImages, giftsLink, heroImage, Lines, mapsHref, MusicSlot, on, RsvpSlot } from "../shared";
 import type { TemplateProps } from "../types";
 import "../reset.css";
 import "./jardin.css";
@@ -31,6 +31,7 @@ function Heading({ eyebrow, children, id, light }: { eyebrow?: string; children:
 // Plantilla "Jardín": ilustración botánica, fotos en arco y verde salvia.
 export function Jardin({ event, code, guest, preview }: TemplateProps) {
   const c = event.content;
+  const gift = giftsLink(event);
   const photo = heroImage(event);
   const photos = galleryImages(event);
 
@@ -162,7 +163,7 @@ export function Jardin({ event, code, guest, preview }: TemplateProps) {
             <section className="jd-wrap jd-sec jd-center" aria-labelledby="regalos-h">
               <Heading eyebrow="Con cariño" id="regalos-h">Mesa <em>de regalos</em></Heading>
               {c.gifts.body && <p className="jd-text">{c.gifts.body}</p>}
-              {c.gifts.url && <p className="jd-cta"><a className="jd-btn" href={c.gifts.url} target="_blank" rel="noopener">{c.gifts.button_label || "Ver mesa de regalos"}</a></p>}
+              {gift && <p className="jd-cta"><a className="jd-btn" href={gift.href} {...(gift.external ? { target: "_blank", rel: "noopener" } : {})}>{c.gifts.button_label || "Ver mesa de regalos"}</a></p>}
             </section>
           </Reveal>
         </div>

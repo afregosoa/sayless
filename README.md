@@ -22,6 +22,13 @@ npm run dev
 | `STRIPE_SECRET_KEY`, `STRIPE_PRICE_ID`, `STRIPE_WEBHOOK_SECRET` | Cobro al publicar |
 | `NEXT_PUBLIC_SITE_URL` | URL pública (producción), para enlaces de retorno |
 
+### Mesa de regalos (catálogo con cobro)
+
+Usa las mismas variables de Stripe. En el panel de Stripe: activa **OXXO** y **transferencias bancarias (SPEI)** como métodos de pago
+(si no están activos, se cobra solo con tarjeta) y suscribe el webhook, además de `checkout.session.completed`, a
+`checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed` y `checkout.session.expired`.
+Los cobros de regalos llevan `metadata.kind = "gift"` y el webhook nunca los trata como pago de la publicación. Requiere las migraciones `025` (pedidos) y `026` (catálogo `gift_items`, que además pasa los regalos que estuvieran en el contenido del evento). El catálogo se administra en `/app/<evento>/regalos`.
+
 ### Base de datos
 
 Ejecuta en el SQL Editor de Supabase, **en orden**: `supabase/schema.sql` y luego `001` a `010`.
