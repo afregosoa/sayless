@@ -536,6 +536,22 @@ export function Editor({ eventId, eventType, initial, publicPath, isPublished }:
           <p className="adm-hint">Solo la muestra la plantilla Retrato. El monograma aparece con una animación, después la frase y el botón. Al tocar el botón, empieza la música (si hay) y se abre la invitación. Sin monograma se muestran los nombres.</p>
           <p className="adm-hint"><b>Monograma</b>: sube un PNG con fondo transparente y trazo oscuro.</p>
           <PhotoField eventId={eventId} path={c.intro?.monogram} alt="Monograma" onChange={(monogram) => section("intro", { monogram })} />
+          {c.intro?.monogram && (() => {
+            const x = c.intro?.monogram_x ?? 0;
+            const replay = () => frame.current?.contentWindow?.postMessage({ type: PREVIEW_INTRO }, window.location.origin);
+            return (
+              <div>
+                <label style={{ display: "block" }}>
+                  Ajuste horizontal del monograma ({x === 0 ? "centrado" : x > 0 ? `${x} % a la derecha` : `${-x} % a la izquierda`})
+                  <input type="range" min={-10} max={10} step={1} value={x} style={{ width: "100%" }}
+                    onChange={(e) => section("intro", { monogram_x: Number(e.target.value) || undefined })}
+                    onPointerUp={replay} onKeyUp={replay} />
+                </label>
+                <p className="adm-hint">Si tu monograma se ve cargado hacia un lado, muévelo un poco hacia el otro. Al soltar el control se reproduce la entrada en la vista previa.</p>
+                {x !== 0 && <button type="button" className="adm-link" onClick={() => section("intro", { monogram_x: undefined })}>Centrar</button>}
+              </div>
+            );
+          })()}
           <p className="adm-hint"><b>Video de fondo</b> (opcional): un MP4 corto, sin sonido, que se repite detrás del monograma. El monograma y los textos pasan a blanco. Si el dispositivo no lo reproduce, se ve su primer cuadro.</p>
           <VideoField eventId={eventId} video={c.intro?.video} poster={c.intro?.poster} onChange={(patch) => section("intro", patch)} />
           <div className="adm-grid">

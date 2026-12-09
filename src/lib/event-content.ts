@@ -71,6 +71,7 @@ export const contentSchema = z.object({
   intro: z.object({
     enabled: z.boolean().default(false),
     monogram: mediaPath.optional(), // mejor PNG con fondo transparente y trazo oscuro
+    monogram_x: z.number().int().min(-10).max(10).optional(), // ajuste óptico: % del ancho del monograma hacia la derecha (+) o la izquierda (−)
     video: videoPath.optional(),    // video de fondo (MP4 corto, sin sonido, en bucle)
     poster: mediaPath.optional(),   // primer cuadro del video: se ve mientras carga o si el dispositivo no lo reproduce
     phrase: str(80),

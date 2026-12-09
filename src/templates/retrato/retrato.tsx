@@ -78,7 +78,7 @@ export function Retrato({ event, code, guest, preview }: TemplateProps) {
   return (
     <div className={`tpl t-retrato ${retratoFonts}${intro && !preview ? " rt-intro-wait" : ""}`}>
       {intro && (
-        <Intro monogram={intro.monogram ? mediaUrl(intro.monogram) : null} video={intro.video ? videoUrl(intro.video) : null} poster={intro.poster ? mediaUrl(intro.poster) : null} names={names} phrase={intro.phrase} button={intro.button_label || "Toca para abrir"}
+        <Intro monogram={intro.monogram ? mediaUrl(intro.monogram) : null} monogramX={intro.monogram_x} video={intro.video ? videoUrl(intro.video) : null} poster={intro.poster ? mediaUrl(intro.poster) : null} names={names} phrase={intro.phrase} button={intro.button_label || "Toca para abrir"}
           hasMusic={!!on(c.music) && !!c.music?.path} preview={!!preview} />
       )}
       <header id="inicio" className={`rt-hero tpl-bleed${photo ? " has-photo" : ""}`}>

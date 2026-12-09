@@ -200,6 +200,10 @@
 /* Con video de fondo: el texto pasa a blanco sobre un velo oscuro (--ink se redefine solo dentro del intro) */
 .rt-intro.has-video{--ink:#fff;background-color:#111;background-size:cover;background-position:center}
 .rt-intro-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+/* Sin el botón de play que iOS dibuja sobre un video que no puede arrancar solo (por ejemplo, con el modo de bajo consumo) */
+.rt-intro-video::-webkit-media-controls,.rt-intro-video::-webkit-media-controls-panel,.rt-intro-video::-webkit-media-controls-start-playback-button,.rt-intro-video::-webkit-media-controls-overlay-play-button{display:none!important;-webkit-appearance:none;opacity:0;pointer-events:none}
+/* Si el video no se puede reproducir: fondo blanco y textos oscuros */
+.rt-intro.no-video{--ink:#22241F;background:#fff}
 .rt-intro-shade{position:absolute;inset:0;background:linear-gradient(rgba(0,0,0,.35),rgba(0,0,0,.55))}
 .rt-intro-in{position:relative}
 .rt-intro.has-video .rt-intro-mono:not(.rt-intro-names),.rt-intro.is-dark .rt-intro-mono:not(.rt-intro-names){filter:brightness(0) invert(1)}
