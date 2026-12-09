@@ -51,6 +51,12 @@ export async function submitRsvp(
   if (members.length !== ids.size || members.some((m) => !ids.has(m.id)) || new Set(members.map((m) => m.id)).size !== ids.size) {
     return { ok: false, error: "La invitación cambió. Recarga la página e intenta de nuevo." };
   }
+  // El nombre que definió el anfitrión no se puede cambiar: se usa el guardado, sin importar lo que llegue.
+  const stored = new Map(guest.members.map((m) => [m.id, m]));
+  for (const m of members) {
+    const prev = stored.get(m.id);
+    if (prev?.locked && prev.name) m.name = prev.name;
+  }
   if (members.some((m) => m.attending && !m.name)) {
     return { ok: false, error: "Escribe el nombre de cada persona que asistirá." };
   }
@@ -63,7 +69,8 @@ export async function submitRsvp(
     members.map((m) =>
       db.from("guest_members")
         .update({
-          name: m.name || null,
+          // Los nombres bloqueados no se tocan; los demás los escribe el invitado y quedan editables por él.
+          ...(stored.get(m.id)?.locked ? {} : { name: m.name || null }),
           attending: m.attending,
           // Solo si el anfitrión activó la pregunta: si no, no se pisa lo que ya hubiera.
           ...(askDiet ? { diet: m.attending ? m.diet : [], allergies: m.attending ? m.allergies || null : null } : {}),

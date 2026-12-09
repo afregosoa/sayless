@@ -58,7 +58,7 @@ export async function addGuest(_prev: FormState, formData: FormData): Promise<Fo
   if (names.length) {
     const { data: people } = await supabase.from("guest_members").select("id").eq("guest_id", created.id).order("position");
     await Promise.all(
-      (people ?? []).slice(0, names.length).map((m, i) => supabase.from("guest_members").update({ name: names[i] }).eq("id", m.id)),
+      (people ?? []).slice(0, names.length).map((m, i) => supabase.from("guest_members").update({ name: names[i], name_locked: true }).eq("id", m.id)),
     );
   }
 
@@ -150,6 +150,7 @@ export async function updateGuest(_prev: FormState, formData: FormData): Promise
       supabase.from("guest_members")
         .update({
           name: e.name || null,
+          name_locked: !!e.name, // lo que escribe o revisa el anfitrión queda fijo para el invitado
           attending: e.att === "1" ? true : e.att === "0" ? false : null,
           // Alimentación y alergias solo si el formulario las trae (el panel las manda siempre que el evento las pregunta).
           ...(e.diet !== undefined ? { diet: cleanDiet(e.diet.split(",")) } : {}),

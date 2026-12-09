@@ -36,7 +36,7 @@ export async function findGuest(
 
   const { data: members } = await supabaseAdmin()
     .from("guest_members")
-    .select("id, name, attending, diet, allergies")
+    .select("id, name, attending, diet, allergies, name_locked")
     .eq("guest_id", data.id)
     .order("position");
 
@@ -47,7 +47,7 @@ export async function findGuest(
     attending: data.attending,
     confirmedCount: data.confirmed_count,
     message: data.message,
-    members: members ?? [],
+    members: (members ?? []).map(({ name_locked, ...m }) => ({ ...m, locked: !!name_locked && !!m.name?.trim() })),
     trivia: data.trivia_score !== null && data.trivia_total !== null ? { score: data.trivia_score, total: data.trivia_total } : null,
   };
 }
