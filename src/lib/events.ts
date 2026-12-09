@@ -25,7 +25,7 @@ export type PublicEvent = {
 };
 
 export const EVENT_COLUMNS =
-  "id, slug, title, status, locale, template, timezone, event_date, rsvp_deadline, content, theme";
+  "id, slug, title, type, status, locale, template, timezone, event_date, rsvp_deadline, content, theme";
 
 type EventRow = {
   id: string;
@@ -34,6 +34,7 @@ type EventRow = {
   status: string;
   locale: string;
   template: string | null;
+  type?: string | null;
   timezone: string;
   event_date: string | null;
   rsvp_deadline: string | null;
@@ -44,6 +45,10 @@ type EventRow = {
 /** Convierte una fila de `events` en lo que necesita la invitación. Null si el contenido es inválido. */
 export function buildPublicEvent(row: EventRow): PublicEvent | null {
   const content = contentSchema.safeParse(row.content);
+// En el calendario del invitado el evento se llama "Boda Illian & Alfredo" y no solo "Illian & Alfredo".
+const calendarTitle = (title: string, type?: string | null) =>
+  type === "boda" && title && !/^boda\b/i.test(title) ? `Boda ${title}` : title;
+
   const theme = themeSchema.safeParse(row.theme);
   if (!content.success || !theme.success) {
     console.error(`Evento "${row.slug}" con contenido inválido`, content.error ?? theme.error);
@@ -64,7 +69,7 @@ export function buildPublicEvent(row: EventRow): PublicEvent | null {
       ? buildCalendarData({
           id: row.id,
           // El título público de la invitación (sin saltos de línea); si falta, el nombre interno del evento.
-          title: (content.data.hero.title || row.title).replace(/\s*\n\s*/g, " ").trim(),
+          title: calendarTitle((content.data.hero.title || row.title).replace(/\s*\n\s*/g, " ").trim(), row.type),
           eventDate: row.event_date,
           midnightUtc: zonedMidnightUtc(row.event_date, row.timezone),
           content: content.data,
