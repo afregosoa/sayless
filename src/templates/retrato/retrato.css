@@ -67,7 +67,7 @@
 .rt-story+.rt-story{margin-top:1.4em}
 .rt-join-top{padding-bottom:32px}.rt-join-bottom{padding-top:0}
 .t-retrato .rt-story{font-family:var(--tpl-story-body,var(--tpl-body,var(--body))),sans-serif;font-weight:100;font-size:15px}
-#historia .rt-story{text-align:justify;hyphens:auto}
+#historia .rt-story{text-align:justify;hyphens:auto;white-space:pre-line}
 .rt-text{font-size:17px;line-height:1.8;color:var(--ink);margin:0 auto;max-width:34em}
 .rt-quote{margin:28px auto 0;max-width:30em;font-family:var(--tpl-display,var(--display));font-size:22px;line-height:1.5;color:var(--muted)}
 .rt-note{margin-top:18px!important;font-size:12px;font-weight:500;letter-spacing:.22em;text-transform:uppercase;color:var(--muted)}
