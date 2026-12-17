@@ -106,6 +106,26 @@ export async function importGuests(_prev: FormState, formData: FormData): Promis
   return { ok: `${valid.length} invitados importados.` };
 }
 
+/** Guarda el mensaje de WhatsApp con el que se envían las invitaciones (vacío = el de siempre). */
+export async function saveInviteMessage(_prev: FormState, formData: FormData): Promise<FormState> {
+  await requireUser();
+  const eventId = z.uuid().safeParse(formData.get("eventId"));
+  const invite = z.string().trim().max(600).safeParse(formData.get("invite") ?? "");
+  if (!eventId.success || !invite.success) return { error: "Revisa el mensaje (máximo 600 caracteres)." };
+
+  const supabase = await supabaseUser();
+  const { data: ev } = await supabase.from("events").select("content").eq("id", eventId.data).maybeSingle();
+  if (!ev) return { error: "No tienes permiso para editar este evento." };
+  const content = { ...(ev.content as Record<string, unknown>) };
+  if (invite.data) content.share = { invite: invite.data }; else delete content.share;
+  const { data, error } = await supabase.from("events").update({ content }).eq("id", eventId.data).select("id");
+  if (error || !data?.length) return { error: "No se pudo guardar el mensaje. Intenta de nuevo." };
+
+  revalidatePath(`/app/${eventId.data}`);
+  revalidatePath(`/app/${eventId.data}/recordatorios`);
+  return { ok: invite.data ? "Mensaje guardado." : "Se usará el mensaje de siempre." };
+}
+
 export async function deleteGuest(id: string, eventId: string) {
   await requireUser();
   if (!z.uuid().safeParse(id).success || !z.uuid().safeParse(eventId).success) return;

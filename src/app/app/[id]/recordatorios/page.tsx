@@ -115,6 +115,7 @@ async function Content({ params }: { params: PageProps<"/app/[id]/recordatorios"
         slug={event.slug}
         base={await siteUrl()}
         eventTitle={publicTitle}
+        inviteTemplate={(content.success && content.data.share?.invite.trim()) || undefined}
         deadlineLabel={event.rsvp_deadline ? formatDay(event.rsvp_deadline, event.locale) : null}
         guests={guests}
         nowMs={Date.now()}

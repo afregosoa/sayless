@@ -38,7 +38,8 @@ export const waDigits = (phone: string | null | undefined) => (phone ?? "").repl
 /** Un teléfono con menos de 11 dígitos casi seguro no trae la lada del país (en México: +52). */
 export const phoneLooksIncomplete = (phone: string | null | undefined) => waDigits(phone).length < 11;
 
-export const waLink = (phone: string, text: string) => `https://wa.me/${waDigits(phone)}?text=${encodeURIComponent(text)}`;
+// Se usa api.whatsapp.com/send directo y no wa.me: la redirección de wa.me cambia los emojis por "�" antes de abrir el chat.
+export const waLink = (phone: string, text: string) => `https://api.whatsapp.com/send?phone=${waDigits(phone)}&text=${encodeURIComponent(text)}`;
 
 export type QueueGuest = {
   id: string;
