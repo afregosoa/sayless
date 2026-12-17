@@ -14,24 +14,41 @@ export async function POST(request: Request) {
   let event: Stripe.Event;
   try {
     event = getStripe().webhooks.constructEvent(body, signature, secret);
-  } catch {
+  } catch (e) {
+    // Solo el motivo (no el secreto ni la firma): sirve para distinguir un secreto equivocado de un cuerpo alterado.
+    console.error("Stripe webhook: firma inválida:", e instanceof Error ? e.message : String(e));
     return new Response("Firma inválida", { status: 400 });
+  }
+
+  // Stripe puede mandar el aviso como "instantánea" (checkout.session.completed, con los datos del pago) o como evento
+  // "ligero" (v2: tipo v1.checkout.session.completed y solo una referencia). Con el ligero se consulta la sesión aquí.
+  let type: string = event.type;
+  let session: Stripe.Checkout.Session | null = null;
+  const thin = event as unknown as { object?: string; type: string; related_object?: { id?: string } };
+  if (thin.object === "v2.core.event" && thin.type.startsWith("v1.checkout.session.") && thin.related_object?.id) {
+    type = thin.type.slice(3);
+    try {
+      session = await getStripe().checkout.sessions.retrieve(thin.related_object.id);
+    } catch (e) {
+      console.error("Stripe webhook: no se pudo consultar la sesión del evento ligero", e);
+      return new Response("No se pudo consultar el pago", { status: 500 }); // Stripe reintenta
+    }
+  } else if (event.data?.object) {
+    session = event.data.object as Stripe.Checkout.Session;
   }
 
   // Regalos de la mesa de regalos: se manejan aparte y NUNCA marcan la invitación como pagada.
   if (
-    event.type === "checkout.session.completed" || event.type === "checkout.session.async_payment_succeeded" ||
-    event.type === "checkout.session.async_payment_failed" || event.type === "checkout.session.expired"
+    session && (type === "checkout.session.completed" || type === "checkout.session.async_payment_succeeded" ||
+    type === "checkout.session.async_payment_failed" || type === "checkout.session.expired")
   ) {
-    const session = event.data.object as Stripe.Checkout.Session;
     if (session.metadata?.kind === "gift") {
-      const ok = await handleGift(event.type, session);
+      const ok = await handleGift(type, session);
       return ok ? new Response("ok") : new Response("Error al registrar el regalo", { status: 500 }); // Stripe reintenta
     }
   }
 
-  if (event.type === "checkout.session.completed" || event.type === "checkout.session.async_payment_succeeded") {
-    const session = event.data.object as Stripe.Checkout.Session;
+  if (session && (type === "checkout.session.completed" || type === "checkout.session.async_payment_succeeded")) {
     if (session.payment_status === "paid") {
       const ok = await fulfill(session);
       if (!ok) return new Response("Error al registrar el pago", { status: 500 }); // Stripe reintenta
@@ -123,7 +140,7 @@ async function handleGift(type: string, session: Stripe.Checkout.Session): Promi
   }
 
   if (type === "checkout.session.completed") {
-    // Pagos diferidos (OXXO, SPEI): la ficha ya se generó pero el dinero aún no llega. Sigue pendiente; solo se guarda el correo.
+    // Pagos diferidos (OXXO, SPEI): la ficha ya se generó pero el dinero aún no llega. Sigue pendiente, pero la unidad queda apartada (awaiting_payment) hasta que pague o venza.
     await db.from("gift_orders").update({ buyer_email: email, stripe_session_id: session.id }).eq("id", orderId.data).eq("status", "pending");
     return true;
   }
