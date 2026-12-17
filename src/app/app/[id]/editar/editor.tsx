@@ -365,8 +365,8 @@ function MusicField({ eventId, music, onChange }: {
   );
 }
 
-export function Editor({ eventId, eventType, initial, publicPath, isPublished }: {
-  eventId: string; eventType: EventType; initial: State; publicPath: string; isPublished: boolean;
+export function Editor({ eventId, eventType, initial, publicPath, isPublished, hasGiftCatalog }: {
+  hasGiftCatalog: boolean; eventId: string; eventType: EventType; initial: State; publicPath: string; isPublished: boolean;
 }) {
   const [state, setState] = useState<State>(initial);
   const [savedJson, setSavedJson] = useState(() => JSON.stringify(initial));
@@ -464,6 +464,7 @@ export function Editor({ eventId, eventType, initial, publicPath, isPublished }:
   }
 
   const venues = sec("venues"), schedule = sec("schedule"), lodging = sec("lodging"), faq = sec("faq");
+  const giftMode = c.gifts?.mode ?? (hasGiftCatalog || !c.gifts?.url ? "sayless" : "external");
   const music = sec("music"), intro = sec("intro"), trivia = sec("trivia"), gallery = sec("gallery"), welcome = sec("welcome"), story = sec("story"), countdown = sec("countdown"), dress = sec("dress_code"), gifts = sec("gifts");
 
   return (
@@ -630,16 +631,24 @@ export function Editor({ eventId, eventType, initial, publicPath, isPublished }:
           <Text label="Mensaje" rows={3} max={800} value={gifts.body} onChange={(body) => section("gifts", { body })} />
           <p className="adm-hint"><b>Foto de fondo de la sección</b> (opcional). Solo la muestra la plantilla Retrato; mejor una foto horizontal. Se oscurece un poco para que el texto se lea.</p>
           <PhotoField eventId={eventId} path={c.gifts?.image} alt="Foto de la mesa de regalos" onChange={(image) => section("gifts", { image })} />
-          <div className="adm-grid">
-            <Text label="Texto del botón" max={60} value={gifts.button_label} onChange={(button_label) => section("gifts", { button_label })} />
-            <Text label="Enlace (https://…)" type="url" max={500} value={c.gifts?.url ?? ""} onChange={(url) => section("gifts", { url })} />
-          </div>
-          <p className="adm-hint">
-            <b>Catálogo de experiencias</b>: los regalos (con foto, precio, cantidad y categoría) se administran en su propia página.
-            Si hay regalos, el botón de esta sección lleva a tu mesa de regalos (<code>/tu-direccion/regalos</code>), donde el invitado los agrega al carrito
-            y paga con tarjeta, OXXO o SPEI; sin regalos, el botón usa el enlace de arriba.
-          </p>
-          <Link className="adm-btn adm-ghost" href={`/app/${eventId}/regalos`}>Administrar regalos →</Link>
+          <fieldset className="gf-mode">
+            <legend>¿A dónde lleva el botón?</legend>
+            <label className="adm-check"><input type="radio" name="gifts-mode" checked={giftMode === "sayless"} onChange={() => section("gifts", { mode: "sayless" })} /> Mi mesa de regalos de SayLess (catálogo con carrito y pago)</label>
+            <label className="adm-check"><input type="radio" name="gifts-mode" checked={giftMode === "external"} onChange={() => section("gifts", { mode: "external" })} /> Una mesa de regalos externa (Liverpool, Amazon, etc.)</label>
+          </fieldset>
+          <Text label="Texto del botón" max={60} value={gifts.button_label} onChange={(button_label) => section("gifts", { button_label })} />
+          {giftMode === "external" ? (
+            <Text label="Enlace de la mesa externa (https://…)" type="url" max={500} value={c.gifts?.url ?? ""} onChange={(url) => section("gifts", { url })} />
+          ) : (
+            <>
+              <p className="adm-hint">
+                Los regalos (con foto, precio, cantidad y categoría) se administran en su propia página. El botón lleva a tu mesa
+                (<code>/tu-direccion/regalos</code>), donde el invitado los agrega al carrito y paga con tarjeta, OXXO o SPEI.
+                {!hasGiftCatalog && " Aún no hay regalos: el botón no aparece hasta que agregues el primero."}
+              </p>
+              <Link className="adm-btn adm-ghost" href={`/app/${eventId}/regalos`}>Administrar regalos →</Link>
+            </>
+          )}
         </Panel>
 
         <Panel title="Trivia de los novios" enabled={!!trivia.enabled} onToggle={toggle("trivia")}>

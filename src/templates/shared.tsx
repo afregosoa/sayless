@@ -42,9 +42,12 @@ export const mapsHref = (query: string) =>
 
 /** Dónde lleva el botón de la mesa de regalos: la página propia del evento si tiene catálogo; si no, el enlace externo que puso el cliente. */
 export function giftsLink(event: TemplateProps["event"]): { href: string; external: boolean } | null {
-  if (!event.demo && event.giftCatalog) return { href: `/${event.slug}/regalos`, external: false };
-  const url = event.content.gifts?.url;
-  return url ? { href: url, external: true } : null;
+  const g = event.content.gifts;
+  const own = !event.demo && event.giftCatalog ? { href: `/${event.slug}/regalos`, external: false } : null;
+  const ext = g?.url ? { href: g.url, external: true } : null;
+  if (g?.mode === "sayless") return own;
+  if (g?.mode === "external") return ext;
+  return own ?? ext; // eventos anteriores: el catálogo propio si lo hay, si no el enlace
 }
 
 /** Foto de portada (o la de muestra en el catálogo). */

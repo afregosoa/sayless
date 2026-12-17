@@ -8,6 +8,7 @@ import { isEventMember } from "@/lib/membership";
 import { requireUser } from "@/lib/auth";
 import { contentSchema, themeSchema } from "@/lib/event-content";
 import { DEFAULT_THEME, starterContent, type EventType } from "@/lib/event-starter";
+import { hasGiftCatalog } from "@/lib/gift-catalog";
 import { supabaseUser } from "@/lib/supabase/server";
 import { isTemplateId } from "@/templates/catalog";
 import { Editor } from "./editor";
@@ -72,6 +73,7 @@ async function Load({ params }: { params: PageProps<"/app/[id]/editar">["params"
           theme: theme.success ? theme.data : DEFAULT_THEME,
         }}
         publicPath={`/${event.slug}`}
+        hasGiftCatalog={await hasGiftCatalog(event.id)}
         isPublished={event.status !== "draft"}
       />
     </>

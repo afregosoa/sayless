@@ -57,6 +57,7 @@ export const contentSchema = z.object({
   }).optional(),
   gifts: z.object({
     enabled: flag, body: str(800), button_label: str(60), url: httpUrl.optional(),
+    mode: z.enum(["sayless", "external"]).optional(), // a dónde lleva el botón: mesa de SayLess o enlace externo (sin valor: el catálogo si lo hay, si no el enlace)
     image: mediaPath.optional(), // foto de fondo de la sección (solo la usan algunas plantillas)
   }).optional(),
   lodging: z.object({

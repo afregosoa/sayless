@@ -701,6 +701,8 @@ details.person-diet>summary em,details.adm-diet>summary em{font-family:var(--bod
 .gf-photo{display:flex;align-items:center;gap:14px}
 .gf-check{flex-direction:row!important;align-items:center;gap:8px!important}
 .gf-form{gap:12px}
+.gf-mode{display:flex;flex-direction:column;gap:8px;margin:0;padding:0;border:0;min-width:0}
+.gf-mode legend{padding:0;margin-bottom:6px;font-size:13px;font-weight:500}
 .admin input[type=checkbox]{width:auto;padding:0;flex:none;margin:0}
 @media (max-width:720px){
   .gf-draft{grid-template-columns:48px 1fr 32px}

@@ -28,6 +28,6 @@ async function Content({ params }: { params: PageProps<"/[slug]/regalos">["param
   const event = await getPublicEvent(slug);
   if (!event) notFound();
   const items = await loadGiftItems(event.id);
-  if (items.length === 0) notFound();
+  if (items.length === 0 || event.content.gifts?.mode === "external") notFound();
   return <GiftsPage event={event} items={items} />;
 }
