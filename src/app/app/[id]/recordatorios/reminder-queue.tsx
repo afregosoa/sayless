@@ -13,8 +13,8 @@ const RECENT_DAYS = 3;
 
 // Cola de recordatorios: se abre el chat de WhatsApp de cada invitado con su mensaje y, cuando el anfitrión confirma que lo
 // envió, se registra y se pasa al siguiente. Nada se envía automáticamente.
-export function ReminderQueue({ eventId, slug, base, eventTitle, deadlineLabel, guests, nowMs }: {
-  eventId: string; slug: string; base: string; eventTitle: string; deadlineLabel: string | null; guests: QueueGuest[]; nowMs: number;
+export function ReminderQueue({ eventId, slug, base, eventTitle, inviteTemplate, deadlineLabel, guests, nowMs }: {
+  eventId: string; slug: string; base: string; eventTitle: string; /** Mensaje de invitación definido en el editor (el de «Invitaciones por enviar»). */ inviteTemplate?: string; deadlineLabel: string | null; guests: QueueGuest[]; nowMs: number;
 }) {
   const counts = useMemo(
     () => Object.fromEntries(SEGMENTS.map((s) => [s, guests.filter((g) => inSegment(g, s)).length])) as Record<Segment, number>,
@@ -24,7 +24,8 @@ export function ReminderQueue({ eventId, slug, base, eventTitle, deadlineLabel, 
 
   const [segment, setSegment] = useState<Segment>(firstSegment);
   const [hideRecent, setHideRecent] = useState(true);
-  const [templates, setTemplates] = useState<Record<Segment, string>>(DEFAULT_TEMPLATES);
+  const base0 = useMemo(() => ({ ...DEFAULT_TEMPLATES, ...(inviteTemplate ? { por_invitar: inviteTemplate } : {}) }), [inviteTemplate]);
+  const [templates, setTemplates] = useState<Record<Segment, string>>(base0);
   const [editing, setEditing] = useState(false);
   const [done, setDone] = useState<Set<string>>(new Set());     // avisados en esta sesión
   const [skipped, setSkipped] = useState<Set<string>>(new Set());
@@ -38,9 +39,9 @@ export function ReminderQueue({ eventId, slug, base, eventTitle, deadlineLabel, 
   useEffect(() => {
     try {
       const saved = JSON.parse(localStorage.getItem(storageKey) ?? "null");
-      if (saved && typeof saved === "object") setTemplates({ ...DEFAULT_TEMPLATES, ...saved });
+      if (saved && typeof saved === "object") setTemplates({ ...base0, ...saved });
     } catch { /* sin almacenamiento: se usan los mensajes de siempre */ }
-  }, [storageKey]);
+  }, [storageKey, base0]);
   const saveTemplate = (s: Segment, text: string) => {
     const next = { ...templates, [s]: text };
     setTemplates(next);
@@ -114,7 +115,7 @@ export function ReminderQueue({ eventId, slug, base, eventTitle, deadlineLabel, 
           <>
             <textarea rows={3} maxLength={600} value={templates[segment]} onChange={(e) => saveTemplate(segment, e.target.value)} aria-label="Texto del mensaje" />
             <small className="adm-hint">Puedes usar: {TEMPLATE_VARS.join(" ")}. Se rellenan solos con los datos de cada invitado.</small>
-            <button type="button" className="adm-link" onClick={() => saveTemplate(segment, DEFAULT_TEMPLATES[segment])}>Restablecer el mensaje original</button>
+            <button type="button" className="adm-link" onClick={() => saveTemplate(segment, base0[segment])}>Restablecer el mensaje original</button>
           </>
         ) : (
           <p className="rq-preview">{current ? messageFor(current) : templates[segment]}</p>

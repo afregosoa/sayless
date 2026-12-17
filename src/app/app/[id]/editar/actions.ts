@@ -51,6 +51,11 @@ export async function saveEvent(eventId: string, input: unknown): Promise<SaveRe
     return { ok: false, error: "Esa plantilla no está disponible para este tipo de evento." };
   }
 
+  // El mensaje de WhatsApp se edita en el panel del evento, no aquí: se conserva el guardado para que este editor no lo pise.
+  const { data: stored } = await supabase.from("events").select("content").eq("id", eventId).maybeSingle();
+  const storedShare = (stored?.content as { share?: z.infer<typeof contentSchema>["share"] } | null)?.share;
+  if (storedShare) content.share = storedShare; else delete content.share;
+
   // Música: el MP3 debe ser de este evento y el cliente debe haber declarado que tiene derecho a usarlo.
   // La fecha de aceptación la fija el servidor (no el navegador) y queda en el registro de actividad.
   let newRightsAcceptance: string | null = null;

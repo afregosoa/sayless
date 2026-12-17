@@ -12,7 +12,7 @@ import { auditLabel } from "@/lib/audit-labels";
 import { requireUser } from "@/lib/auth";
 import { supabaseUser } from "@/lib/supabase/server";
 import { signOut } from "../../login/actions";
-import { AddGuestForm, ImportForm } from "./guest-forms";
+import { AddGuestForm, ImportForm, InviteMessageForm } from "./guest-forms";
 import { CopyLink, DeleteButton, EditGuest } from "./row-actions";
 import { CollaboratorsCard } from "./collaborators-card";
 import { DataDeletionCard } from "./data-deletion-card";
@@ -20,6 +20,7 @@ import { PublishButton } from "./publish-button";
 import { SupportCard } from "./support-card";
 import { getPriceLabel } from "@/lib/pricing";
 import { addDays, contentSchema, formatDay } from "@/lib/event-content";
+import { DEFAULT_TEMPLATES, fillTemplate, waLink } from "@/lib/reminders";
 import { RETENTION_DAYS, retentionEnabled } from "@/lib/retention";
 import { isReadyToPublish, publishChecklist } from "@/lib/publish-checklist";
 import { peopleSummary, tableSummary } from "@/lib/seating";
@@ -176,6 +177,9 @@ async function AdminContent({
     xs.reduce((n, g) => n + (g[k] ?? 0), 0);
 
   // Resumen para el menú: quienes asisten (o aún no responden), con su alimentación y alergias.
+  // Mensaje de invitación por WhatsApp: el que escribió el anfitrión en el editor, o el de siempre. {evento} es el título público.
+  const inviteTemplate = (content.success && content.data.share?.invite.trim()) || DEFAULT_TEMPLATES.por_invitar;
+  const publicTitle = ((content.success && content.data.hero.title) || event.title).replace(/\s*\n\s*/g, " ").trim();
   const askDiet = content.success ? !!content.data.rsvp?.ask_diet : false;
   const guestName = new Map(guests.map((g) => [g.id, g.name]));
   const eaters = (memberRows ?? []).filter((m) => m.attending !== false);
@@ -321,6 +325,7 @@ async function AdminContent({
         <AddGuestForm eventId={event.id} />
         <ImportForm eventId={event.id} />
       </div>
+      <InviteMessageForm eventId={event.id} initial={(content.success && content.data.share?.invite) || ""} eventTitle={publicTitle} deadlineLabel={deadline} />
 
       <p className="adm-hint">
         El seguimiento cuenta cuando un invitado abre su enlace personal. No cuenta las vistas previas de WhatsApp ni tus propias visitas.
@@ -343,10 +348,10 @@ async function AdminContent({
             {visible.length === 0 && <tr><td colSpan={6}>No hay invitados en esta vista.</td></tr>}
             {visible.map((g) => {
               const url = `${base}/${event.slug}/${g.code}`;
-              const invite = `Hola ${g.name}, te invitamos a ${event.title}. Aquí está tu invitación y el link para confirmar tu asistencia: ${url}`;
+              const invite = fillTemplate(inviteTemplate, { nombre: g.name, evento: publicTitle, enlace: url, limite: deadline });
               const remind = `Hola ${g.name}, te recordamos confirmar tu asistencia a ${event.title}${deadline ? ` antes del ${deadline}` : ""}: ${url}`;
               const phone = g.phone?.replace(/\D/g, "");
-              const wa = (text: string) => `https://wa.me/${phone ?? ""}?text=${encodeURIComponent(text)}`;
+              const wa = (text: string) => waLink(phone ?? "", text);
               return (
                 <tr key={g.id}>
                   <td data-label="Invitado">
