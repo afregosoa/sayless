@@ -33,6 +33,14 @@ function Banner({ slug }: { slug: string }) {
   return null;
 }
 
+function TrashIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+      <path d="M3 6h18" /><path d="M8 6V4h8v2" /><path d="M6 6l1 14h10l1-14" /><path d="M10 11v6M14 11v6" />
+    </svg>
+  );
+}
+
 // Catálogo de experiencias: el invitado agrega al carrito y paga con Stripe (tarjeta, OXXO o SPEI).
 export function GiftCatalog({ items, slug, code, live }: { items: Item[]; slug: string; code?: string; live: boolean }) {
   const [cart, setCart] = useCart(slug);
@@ -147,7 +155,20 @@ export function GiftCatalog({ items, slug, code, live }: { items: Item[]; slug: 
         <div className="rt-cart" ref={cartRef} id="tu-regalo">
           <p className="rt-label">Tu regalo</p>
           <ul>
-            {lines.map((l) => <li key={l.it.id}><span>{l.qty} × {l.it.name}</span><span>{money(l.it.price * l.qty)}</span></li>)}
+            {lines.map((l) => (
+              <li key={l.it.id} className="rt-cart-line">
+                <span className="rt-cart-name">{l.it.name}</span>
+                <div className="rt-gift-qty rt-cart-qty" role="group" aria-label={`Cantidad de ${l.it.name}`}>
+                  {l.qty === 1
+                    ? <button type="button" aria-label={`Quitar ${l.it.name} del carrito`} onClick={() => set(l.it, 0)}><TrashIcon /></button>
+                    : <button type="button" aria-label="Quitar uno" onClick={() => set(l.it, l.qty - 1)}>−</button>}
+                  <output>{l.qty}</output>
+                  <button type="button" aria-label="Agregar uno" disabled={l.qty >= Math.min(left(l.it), MAX_LINE_QTY)} onClick={() => set(l.it, l.qty + 1)}>+</button>
+                </div>
+                <span className="rt-cart-sum">{money(l.it.price * l.qty)}</span>
+                <button type="button" className="rt-cart-del" aria-label={`Quitar ${l.it.name} del carrito`} onClick={() => set(l.it, 0)}>✕</button>
+              </li>
+            ))}
           </ul>
           <p className="rt-cart-total"><span>Total</span><span>{money(total)}</span></p>
           <label className="rt-cart-field">Tu nombre
