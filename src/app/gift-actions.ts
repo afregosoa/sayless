@@ -27,7 +27,7 @@ export async function getGiftAvailability(slug: string): Promise<Record<string, 
   try {
     const event = await getPublicEvent(slug);
     if (!event) return null;
-    const { data, error } = await supabaseAdmin().rpc("gift_reserved", { p_event: event.id });
+    const { data, error } = await supabaseAdmin().rpc("gift_taken", { p_event: event.id }); // solo compras confirmadas
     if (error) return null;
     const taken = new Map((data as { item_id: string; qty: number }[] | null ?? []).map((r) => [r.item_id, Number(r.qty)]));
     return Object.fromEntries((await loadGiftItems(event.id)).map((g) => [g.id, Math.max(0, g.quantity - (taken.get(g.id) ?? 0))]));
@@ -103,7 +103,7 @@ export async function createGiftCheckout(input: unknown): Promise<GiftResult> {
     metadata: { kind: "gift", order_id: String(orderId) },
     locale: "es-419" as const,
     customer_creation: "always" as const,
-    expires_at: Math.floor(Date.now() / 1000) + 24 * 3600,
+    expires_at: Math.floor(Date.now() / 1000) + 31 * 60, // el mínimo de Stripe es 30 min; la reserva de la unidad dura 35 (migración 027)
     success_url: `${base}/${event.slug}/regalos?regalo=ok${code ? `&i=${code}` : ""}`,
     cancel_url: `${base}/${event.slug}/regalos?regalo=cancelado${code ? `&i=${code}` : ""}`,
   };
