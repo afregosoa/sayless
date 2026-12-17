@@ -33,37 +33,47 @@ function parseNames(raw: FormDataEntryValue | null, max: number): string[] {
     .slice(0, max);
 }
 
+// ["Ana"] -> "Ana"; ["Ana","Luis"] -> "Ana y Luis"; 4 o menos -> "Ana, Luis y Sofía"; más -> "Ana, Luis y 3 más".
+function joinNames(names: string[]): string {
+  const list = names.length > 4 ? [...names.slice(0, 2), `${names.length - 2} más`] : names;
+  const out = list.length > 1 ? `${list.slice(0, -1).join(", ")} y ${list[list.length - 1]}` : list[0];
+  return out.slice(0, 100);
+}
+
 export async function addGuest(_prev: FormState, formData: FormData): Promise<FormState> {
   await requireUser();
   const eventId = z.uuid().safeParse(formData.get("eventId"));
-  const parsed = guestSchema.safeParse({
-    name: formData.get("name"),
-    passes: formData.get("passes"),
+  const parsed = guestSchema.pick({ name: true, phone: true }).safeParse({
+    // El título es opcional: sin él se usa un nombre calculado con las personas (más abajo).
+    name: String(formData.get("name") ?? "").trim() || "-",
     phone: formData.get("phone") || undefined,
   });
   if (!eventId.success) return { error: "Evento inválido." };
-  if (!parsed.success) return { error: "Revisa nombre (obligatorio) y pases (1 a 10)." };
+  if (!parsed.success) return { error: "Revisa el título de la invitación." };
+  const hasTitle = parsed.data.name !== "-";
+
+  // Todas las personas van en un solo campo; los pases son tantos como nombres.
+  const names = parseNames(formData.get("names"), 11);
+  if (names.length < 1) return { error: "Escribe al menos un invitado." };
+  if (names.length > 10) return { error: "Una invitación admite hasta 10 personas." };
 
   const supabase = await supabaseUser();
   const { data: created, error } = await supabase.from("guests").insert({
     event_id: eventId.data,
-    name: parsed.data.name,
-    passes: parsed.data.passes,
+    name: hasTitle ? parsed.data.name : joinNames(names),
+    passes: names.length,
     phone: parsed.data.phone ?? null,
   }).select("id").single();
   if (error || !created) return { error: "No se pudo guardar el invitado." };
 
-  // La base de datos creó una persona por pase (sin nombre). Los nombres escritos van a las primeras.
-  const names = parseNames(formData.get("names"), parsed.data.passes);
-  if (names.length) {
-    const { data: people } = await supabase.from("guest_members").select("id").eq("guest_id", created.id).order("position");
-    await Promise.all(
-      (people ?? []).slice(0, names.length).map((m, i) => supabase.from("guest_members").update({ name: names[i], name_locked: true }).eq("id", m.id)),
-    );
-  }
+  // La base de datos creó una persona por pase (sin nombre): se les pone el nombre y quedan fijos.
+  const { data: people } = await supabase.from("guest_members").select("id").eq("guest_id", created.id).order("position");
+  await Promise.all(
+    (people ?? []).slice(0, names.length).map((m, i) => supabase.from("guest_members").update({ name: names[i], name_locked: true }).eq("id", m.id)),
+  );
 
   revalidatePath(`/app/${eventId.data}`);
-  return { ok: `${parsed.data.name} agregado.` };
+  return { ok: `${hasTitle ? parsed.data.name : joinNames(names)} agregado (${names.length} ${names.length === 1 ? "persona" : "personas"}).` };
 }
 
 export async function importGuests(_prev: FormState, formData: FormData): Promise<FormState> {
