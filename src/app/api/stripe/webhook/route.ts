@@ -141,7 +141,7 @@ async function handleGift(type: string, session: Stripe.Checkout.Session): Promi
 
   if (type === "checkout.session.completed") {
     // Pagos diferidos (OXXO, SPEI): la ficha ya se generó pero el dinero aún no llega. Sigue pendiente, pero la unidad queda apartada (awaiting_payment) hasta que pague o venza.
-    await db.from("gift_orders").update({ buyer_email: email, stripe_session_id: session.id }).eq("id", orderId.data).eq("status", "pending");
+    await db.from("gift_orders").update({ buyer_email: email, stripe_session_id: session.id, awaiting_payment: true }).eq("id", orderId.data).eq("status", "pending");
     return true;
   }
 
