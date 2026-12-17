@@ -34,7 +34,7 @@ function Banner({ slug }: { slug: string }) {
 }
 
 // Catálogo de experiencias: el invitado agrega al carrito y paga con Stripe (tarjeta, OXXO o SPEI).
-export function GiftCatalog({ items, slug, live }: { items: Item[]; slug: string; live: boolean }) {
+export function GiftCatalog({ items, slug, code, live }: { items: Item[]; slug: string; code?: string; live: boolean }) {
   const [cart, setCart] = useCart(slug);
   const [stock, setStock] = useState<Record<string, number> | null>(null);
   const [name, setName] = useState("");
@@ -97,7 +97,7 @@ export function GiftCatalog({ items, slug, live }: { items: Item[]; slug: string
     if (!live || !lines.length || busy) return;
     setBusy(true);
     setError(null);
-    const res = await createGiftCheckout({ slug, lines: lines.map((l) => ({ id: l.it.id, qty: l.qty })), name, message });
+    const res = await createGiftCheckout({ slug, code, lines: lines.map((l) => ({ id: l.it.id, qty: l.qty })), name, message });
     if (res.ok) { window.location.assign(res.url); return; }
     setError(res.error);
     setBusy(false);

@@ -31,7 +31,7 @@ function Heading({ eyebrow, children, id, light }: { eyebrow?: string; children:
 // Plantilla "Jardín": ilustración botánica, fotos en arco y verde salvia.
 export function Jardin({ event, code, guest, preview }: TemplateProps) {
   const c = event.content;
-  const gift = giftsLink(event);
+  const gift = giftsLink(event, code);
   const photo = heroImage(event);
   const photos = galleryImages(event);
 

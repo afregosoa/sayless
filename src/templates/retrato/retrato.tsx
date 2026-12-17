@@ -70,7 +70,7 @@ export function Retrato({ event, code, guest, preview }: TemplateProps) {
 
   // Solo cuentan las preguntas completas: con enunciado, respuesta correcta y al menos una incorrecta.
   const trivia = triviaItems(c);
-  const gift = giftsLink(event);
+  const gift = giftsLink(event, code);
 
   // Pantalla de entrada: en la vista previa del editor solo se muestra al pedirlo ("Probar la entrada"); en las demos de la galería no.
   const intro = on(c.intro) && !event.demo ? c.intro : null;

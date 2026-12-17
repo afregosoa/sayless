@@ -9,7 +9,7 @@ import type { TemplateProps } from "./types";
 // Plantilla "Editorial": una sola columna, tipografía clásica y la silueta de los volcanes de Colima.
 export function Editorial({ event, code, guest, preview }: TemplateProps) {
   const { content: c, theme } = event;
-  const gift = giftsLink(event);
+  const gift = giftsLink(event, code);
 
   return (
     <div className="wrap">
