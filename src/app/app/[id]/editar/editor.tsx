@@ -9,7 +9,7 @@ import { audioUrl, MAX_GALLERY, mediaUrl, type EventContent, type EventTheme } f
 import { TemplatePicker } from "@/components/template-picker";
 import { DEFAULT_THEME, type EventType } from "@/lib/event-starter";
 import { TEMPLATES, type TemplateId } from "@/templates/catalog";
-import { prepareImage } from "@/lib/client-image";
+import { MAX_UPLOAD_BYTES, prepareImage } from "@/lib/client-image";
 import { VideoField } from "./video-field";
 import { PREVIEW_DRAFT, PREVIEW_FRAME, PREVIEW_INTRO, PREVIEW_READY, type PreviewFrameMessage } from "@/lib/preview-message";
 import { saveEvent } from "./actions";
@@ -124,15 +124,27 @@ function usePhotoUpload(eventId: string) {
   async function upload(file: File): Promise<string | null> {
     setBusy(true);
     setError(null);
-    const data = new FormData();
-    data.append("file", await prepareImage(file));
-    const res = await uploadEventImage(eventId, data);
-    setBusy(false);
-    if (!res.ok) {
-      setError(res.error);
+    try {
+      const prepared = await prepareImage(file);
+      if (prepared.size > MAX_UPLOAD_BYTES) {
+        setError("La foto pesa demasiado. Prueba con una más pequeña o en JPG, PNG o WebP.");
+        return null;
+      }
+      const data = new FormData();
+      data.append("file", prepared);
+      const res = await uploadEventImage(eventId, data);
+      if (!res.ok) {
+        setError(res.error);
+        return null;
+      }
+      return res.path;
+    } catch {
+      // El servidor cortó la petición (foto demasiado grande, conexión caída, sesión vencida…): no se queda cargando.
+      setError("No se pudo subir la foto. Revisa tu conexión, vuelve a iniciar sesión o prueba con una foto más pequeña.");
       return null;
+    } finally {
+      setBusy(false);
     }
-    return res.path;
   }
   return { upload, busy, error };
 }
