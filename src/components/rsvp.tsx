@@ -79,7 +79,7 @@ export function Rsvp({ slug, initialCode, initialGuest, calendar, deadlineLabel,
     // "No podremos" = nadie de la invitación asiste.
     const answers = people.map((p) => ({ ...p, attending: attending && p.attending }));
     if (attending && !answers.some((p) => p.attending)) {
-      setError("Marca al menos a una persona que asistirá, o elige “No podremos”.");
+      setError(`Marca al menos a una persona que asistirá, o elige “${guest.passes === 1 ? "No podré" : "No podremos"}”.`);
       return;
     }
     if (answers.some((p) => p.attending && !p.name.trim())) {
@@ -153,13 +153,13 @@ export function Rsvp({ slug, initialCode, initialGuest, calendar, deadlineLabel,
           </p>
         </div>
         <fieldset>
-          <legend>¿Nos acompañan?</legend>
+          <legend>{guest.passes === 1 ? "¿Nos acompañas?" : "¿Nos acompañan?"}</legend>
           <div className="choice">
             <button type="button" aria-pressed={attending} onClick={() => setAttending(true)}>
-              Sí, ahí estaremos
+              {guest.passes === 1 ? "Sí, ahí estaré" : "Sí, ahí estaremos"}
             </button>
             <button type="button" aria-pressed={!attending} onClick={() => setAttending(false)}>
-              No podremos
+              {guest.passes === 1 ? "No podré" : "No podremos"}
             </button>
           </div>
         </fieldset>
