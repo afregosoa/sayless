@@ -1,5 +1,6 @@
 import "server-only";
 import { cache } from "react";
+import { hasGiftCatalog } from "./gift-catalog";
 import { buildCalendarData, type CalendarData } from "./calendar";
 import { isTemplateId, type TemplateId } from "@/templates/catalog";
 import {
@@ -19,18 +20,21 @@ export type PublicEvent = {
   theme: EventTheme;
   countdownTarget: number | null;
   deadlineLabel: string | null;
+  /** Tiene regalos en la mesa de regalos: el botón de la invitación lleva a su página. */
+  giftCatalog?: boolean;
   calendar: CalendarData | null; // para "Agregar al calendario" (Google y .ics)
   /** Solo en las vistas de muestra del catálogo (/plantillas/<id>): imágenes locales y sin guardado real. */
   demo?: { hero?: string; gallery?: string[]; venue?: string; gifts?: string };
 };
 
 export const EVENT_COLUMNS =
-  "id, slug, title, status, locale, template, timezone, event_date, rsvp_deadline, content, theme";
+  "id, slug, title, type, status, locale, template, timezone, event_date, rsvp_deadline, content, theme";
 
 type EventRow = {
   id: string;
   slug: string;
   title: string;
+  type?: string | null;
   status: string;
   locale: string;
   template: string | null;
@@ -40,6 +44,10 @@ type EventRow = {
   content: unknown;
   theme: unknown;
 };
+
+// En el calendario del invitado el evento se llama "Boda Illian & Alfredo" y no solo "Illian & Alfredo".
+const calendarTitle = (title: string, type?: string | null) =>
+  type === "boda" && title && !/^boda\b/i.test(title) ? `Boda ${title}` : title;
 
 /** Convierte una fila de `events` en lo que necesita la invitación. Null si el contenido es inválido. */
 export function buildPublicEvent(row: EventRow): PublicEvent | null {
@@ -64,7 +72,7 @@ export function buildPublicEvent(row: EventRow): PublicEvent | null {
       ? buildCalendarData({
           id: row.id,
           // El título público de la invitación (sin saltos de línea); si falta, el nombre interno del evento.
-          title: (content.data.hero.title || row.title).replace(/\s*\n\s*/g, " ").trim(),
+          title: calendarTitle((content.data.hero.title || row.title).replace(/\s*\n\s*/g, " ").trim(), row.type),
           eventDate: row.event_date,
           midnightUtc: zonedMidnightUtc(row.event_date, row.timezone),
           content: content.data,
@@ -83,7 +91,9 @@ export const getPublicEvent = cache(async (slug: string): Promise<PublicEvent | 
     .eq("slug", slug)
     .in("status", ["published", "closed"])
     .maybeSingle();
-  return data ? buildPublicEvent(data) : null;
+  const event = data ? buildPublicEvent(data) : null;
+  if (event) event.giftCatalog = await hasGiftCatalog(event.id);
+  return event;
 });
 
 /**

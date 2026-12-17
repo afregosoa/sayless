@@ -46,9 +46,19 @@ if (taken) fail(`La dirección «${newSlug}» ya existe en destino. Usa --new-sl
 
 // 3. Archivos que referencia el contenido
 const content = ev.content ?? {};
-const media = [content.hero?.image, ...(content.gallery?.items ?? []).map((i) => i?.path), ...(content.venues?.items ?? []).map((i) => i?.image), content.gifts?.image, content.intro?.monogram, content.intro?.poster].filter(Boolean);
-const audio = content.music?.path ? [content.music.path] : [];
-const video = content.intro?.video ? [content.intro.video] : [];
+// Dónde se usa cada archivo, para decir qué campo arreglar si alguno ya no existe en el origen.
+const where = new Map();
+const use = (path, label) => { if (path) where.set(path, label); return path; };
+const media = [
+  use(content.hero?.image, "Portada (foto)"),
+  ...(content.gallery?.items ?? []).map((i, n) => use(i?.path, `Galería, foto ${n + 1}`)),
+  ...(content.venues?.items ?? []).map((i, n) => use(i?.image, `Lugares, foto del lugar ${n + 1}`)),
+  use(content.gifts?.image, "Regalos (foto)"),
+  use(content.intro?.monogram, "Pantalla de entrada (monograma)"),
+  use(content.intro?.poster, "Pantalla de entrada (imagen del video)"),
+].filter(Boolean);
+const audio = content.music?.path ? [use(content.music.path, "Música")] : [];
+const video = content.intro?.video ? [use(content.intro.video, "Pantalla de entrada (video)")] : [];
 const files = [
   ...media.map((path) => ({ bucket: "event-media", path })),
   ...audio.map((path) => ({ bucket: "event-audio", path })),
@@ -70,7 +80,7 @@ const copied = [];
 try {
   for (const f of files) {
     const { data, error } = await src.storage.from(f.bucket).download(f.path);
-    if (error) throw new Error(`No se pudo descargar ${f.bucket}/${f.path}: ${error.message}`);
+    if (error) throw new Error(`No se pudo descargar ${f.bucket}/${f.path} (usado en: ${where.get(f.path) ?? "?"}): ${error.message}`);
     const to = newPath(f.path);
     const { error: upErr } = await dst.storage.from(f.bucket).upload(to, data, { contentType: data.type, upsert: false });
     if (upErr) throw new Error(`No se pudo subir ${f.bucket}/${to}: ${upErr.message}`);

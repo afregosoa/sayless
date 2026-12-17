@@ -5,7 +5,7 @@ import { Reveal } from "@/components/landing/reveal";
 import { mediaUrl, videoUrl } from "@/lib/event-content";
 import { triviaItems } from "@/lib/trivia";
 import { DEFAULT_THEME } from "@/lib/event-starter";
-import { galleryImages, heroImage, Lines, mapsHref, MusicSlot, on, RsvpSlot } from "../shared";
+import { faqText, galleryImages, giftsLink, heroImage, Lines, mapsHref, MusicSlot, on, RsvpSlot } from "../shared";
 import type { TemplateProps } from "../types";
 import "../reset.css";
 import "./retrato.css";
@@ -70,6 +70,7 @@ export function Retrato({ event, code, guest, preview }: TemplateProps) {
 
   // Solo cuentan las preguntas completas: con enunciado, respuesta correcta y al menos una incorrecta.
   const trivia = triviaItems(c);
+  const gift = giftsLink(event);
 
   // Pantalla de entrada: en la vista previa del editor solo se muestra al pedirlo ("Probar la entrada"); en las demos de la galería no.
   const intro = on(c.intro) && !event.demo ? c.intro : null;
@@ -78,18 +79,22 @@ export function Retrato({ event, code, guest, preview }: TemplateProps) {
   return (
     <div className={`tpl t-retrato ${retratoFonts}${intro && !preview ? " rt-intro-wait" : ""}`}>
       {intro && (
-        <Intro monogram={intro.monogram ? mediaUrl(intro.monogram) : null} video={intro.video ? videoUrl(intro.video) : null} poster={intro.poster ? mediaUrl(intro.poster) : null} names={names} phrase={intro.phrase} button={intro.button_label || "Toca para abrir"}
+        <Intro monogram={intro.monogram ? mediaUrl(intro.monogram) : null} monogramX={intro.monogram_x} video={intro.video ? videoUrl(intro.video) : null} poster={intro.poster ? mediaUrl(intro.poster) : null} names={names} phrase={intro.phrase} button={intro.button_label || "Toca para abrir"}
           hasMusic={!!on(c.music) && !!c.music?.path} preview={!!preview} />
       )}
       <header id="inicio" className={`rt-hero tpl-bleed${photo ? " has-photo" : ""}`}>
         {photo && <Image className="rt-hero-img" src={photo} alt={c.hero.image_alt} fill sizes="100vw" priority />}
         <div className="rt-hero-in">
-          <p className="rt-top">Estás invitado a la boda de</p>
-          <h1 className="rt-names">{parts.map((p, i) => <span key={i} className={p.connector ? "rt-conn" : undefined}>{p.text}</span>)}</h1>
-          {c.hero.date_label && <p className="rt-date">{c.hero.date_label}</p>}
-          {c.hero.subtitle && <p className="rt-place">{c.hero.subtitle}</p>}
-          <MusicSlot event={event} preview={preview} cover={false} autoOnScroll floating />
-          {event.calendar && <AddToCalendar cal={event.calendar} slug={event.slug} className="rt-btn rt-btn-light" />}
+          <div className="rt-hero-top">
+            <p className="rt-top">Estás invitado a la boda de</p>
+            <h1 className="rt-names">{parts.map((p, i) => <span key={i} className={p.connector ? "rt-conn" : undefined}>{p.text}</span>)}</h1>
+          </div>
+          <div className="rt-hero-bottom">
+            {c.hero.date_label && <p className="rt-date">{c.hero.date_label}</p>}
+            {c.hero.subtitle && <p className="rt-place">{c.hero.subtitle}</p>}
+            <MusicSlot event={event} preview={preview} cover={false} autoOnScroll floating />
+            {event.calendar && <AddToCalendar cal={event.calendar} slug={event.slug} className="rt-btn rt-btn-light" />}
+          </div>
         </div>
         <a className="rt-scroll" href="#bienvenida" aria-label="Seguir"><span /></a>
       </header>
@@ -168,7 +173,7 @@ export function Retrato({ event, code, guest, preview }: TemplateProps) {
       {on(c.gifts) && (
         <Section id="regalos" title="Regalos" bg={event.demo?.gifts ?? (c.gifts.image ? mediaUrl(c.gifts.image) : null)}>
           {c.gifts.body && <p className="rt-text rt-story">{c.gifts.body}</p>}
-          {c.gifts.url && <p><a className={`rt-btn${event.demo?.gifts || c.gifts.image ? " rt-btn-light" : ""}`} href={c.gifts.url} target="_blank" rel="noopener">{c.gifts.button_label || "Ver mesa de regalos"}</a></p>}
+          {gift && <p><a className={`rt-btn${event.demo?.gifts || c.gifts.image ? " rt-btn-light" : ""}`} href={gift.href} {...(gift.external ? { target: "_blank", rel: "noopener" } : {})}>{c.gifts.button_label || "Ver mesa de regalos"}</a></p>}
         </Section>
       )}
 
@@ -196,7 +201,7 @@ export function Retrato({ event, code, guest, preview }: TemplateProps) {
         <Section id="preguntas" title="Preguntas">
           <div className="rt-faq-list">
             {c.faq.items.map((f, i) => (
-              <details key={i} className="rt-faq"><summary>{f.q}</summary><p>{f.a}</p></details>
+              <details key={i} className="rt-faq"><summary>{f.q}</summary><p>{faqText(f.a, event.deadlineLabel)}</p></details>
             ))}
           </div>
         </Section>

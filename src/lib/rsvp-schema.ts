@@ -19,7 +19,11 @@ export const rsvpSchema = z.object({
   message: z.string().trim().max(500),
 });
 
-export type GuestMember = { id: string; name: string | null; attending: boolean | null; diet: string[]; allergies: string | null };
+export type GuestMember = {
+  id: string; name: string | null; attending: boolean | null; diet: string[]; allergies: string | null;
+  /** El nombre lo definió el anfitrión: el invitado lo ve fijo y no lo puede cambiar. */
+  locked?: boolean;
+};
 
 export type Guest = {
   name: string;

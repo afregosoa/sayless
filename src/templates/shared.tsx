@@ -6,6 +6,15 @@ import type { TemplateProps } from "./types";
 /** ¿La sección existe y está activada? */
 export const on = <T extends { enabled: boolean }>(section: T | undefined): section is T => !!section && section.enabled;
 
+/**
+ * Respuestas de "Preguntas frecuentes": {fecha_limite} se sustituye por la fecha límite para confirmar del evento
+ * (también se reconoce el marcador "[Fecha límite para confirmar]"). Sin fecha definida queda "la fecha que te indiquemos".
+ */
+export function faqText(text: string, deadlineLabel: string | null): string {
+  const date = deadlineLabel ?? "la fecha que te indiquemos";
+  return text.replace(/\{\s*fecha_limite\s*\}|\[\s*fecha\s+l[ií]mit\w*\s+para\s+confirmar\s*\]/gi, () => date);
+}
+
 /** Texto con saltos de línea (\n) -> <br> */
 export function Lines({ text }: { text: string }) {
   return text.split("\n").map((line, i) => (
@@ -30,6 +39,16 @@ function mapsLink(text: string): string | null {
 
 export const mapsHref = (query: string) =>
   mapsLink(query) ?? `https://www.google.com/maps/search/?${new URLSearchParams({ api: "1", query })}`;
+
+/** Dónde lleva el botón de la mesa de regalos: la página propia del evento si tiene catálogo; si no, el enlace externo que puso el cliente. */
+export function giftsLink(event: TemplateProps["event"]): { href: string; external: boolean } | null {
+  const g = event.content.gifts;
+  const own = !event.demo && event.giftCatalog ? { href: `/${event.slug}/regalos`, external: false } : null;
+  const ext = g?.url ? { href: g.url, external: true } : null;
+  if (g?.mode === "sayless") return own;
+  if (g?.mode === "external") return ext;
+  return own ?? ext; // eventos anteriores: el catálogo propio si lo hay, si no el enlace
+}
 
 /** Foto de portada (o la de muestra en el catálogo). */
 export const heroImage = (event: TemplateProps["event"]) =>

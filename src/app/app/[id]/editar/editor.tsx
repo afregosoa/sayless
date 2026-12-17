@@ -365,8 +365,8 @@ function MusicField({ eventId, music, onChange }: {
   );
 }
 
-export function Editor({ eventId, eventType, initial, publicPath, isPublished }: {
-  eventId: string; eventType: EventType; initial: State; publicPath: string; isPublished: boolean;
+export function Editor({ eventId, eventType, initial, publicPath, isPublished, hasGiftCatalog }: {
+  hasGiftCatalog: boolean; eventId: string; eventType: EventType; initial: State; publicPath: string; isPublished: boolean;
 }) {
   const [state, setState] = useState<State>(initial);
   const [savedJson, setSavedJson] = useState(() => JSON.stringify(initial));
@@ -464,6 +464,7 @@ export function Editor({ eventId, eventType, initial, publicPath, isPublished }:
   }
 
   const venues = sec("venues"), schedule = sec("schedule"), lodging = sec("lodging"), faq = sec("faq");
+  const giftMode = c.gifts?.mode ?? (hasGiftCatalog || !c.gifts?.url ? "sayless" : "external");
   const music = sec("music"), intro = sec("intro"), trivia = sec("trivia"), gallery = sec("gallery"), welcome = sec("welcome"), story = sec("story"), countdown = sec("countdown"), dress = sec("dress_code"), gifts = sec("gifts");
 
   return (
@@ -492,7 +493,7 @@ export function Editor({ eventId, eventType, initial, publicPath, isPublished }:
             <Text label="Fecha del evento" type="date" value={state.eventDate ?? ""} onChange={(v) => setState((s) => ({ ...s, eventDate: v || null }))} />
             <Text label="Fecha límite para confirmar" type="date" value={state.rsvpDeadline ?? ""} onChange={(v) => setState((s) => ({ ...s, rsvpDeadline: v || null }))} />
           </div>
-          <p className="adm-hint">La cuenta regresiva y el botón de calendario usan la fecha del evento.</p>
+          <p className="adm-hint">La cuenta regresiva y el botón de calendario usan la fecha del evento. La fecha límite aparece sobre la confirmación y en las preguntas frecuentes que lleven <code>{"{fecha_limite}"}</code>.</p>
         </Panel>
 
         <Panel title="Portada">
@@ -536,6 +537,22 @@ export function Editor({ eventId, eventType, initial, publicPath, isPublished }:
           <p className="adm-hint">Solo la muestra la plantilla Retrato. El monograma aparece con una animación, después la frase y el botón. Al tocar el botón, empieza la música (si hay) y se abre la invitación. Sin monograma se muestran los nombres.</p>
           <p className="adm-hint"><b>Monograma</b>: sube un PNG con fondo transparente y trazo oscuro.</p>
           <PhotoField eventId={eventId} path={c.intro?.monogram} alt="Monograma" onChange={(monogram) => section("intro", { monogram })} />
+          {c.intro?.monogram && (() => {
+            const x = c.intro?.monogram_x ?? 0;
+            const replay = () => frame.current?.contentWindow?.postMessage({ type: PREVIEW_INTRO }, window.location.origin);
+            return (
+              <div>
+                <label style={{ display: "block" }}>
+                  Ajuste horizontal del monograma ({x === 0 ? "centrado" : x > 0 ? `${x} % a la derecha` : `${-x} % a la izquierda`})
+                  <input type="range" min={-10} max={10} step={1} value={x} style={{ width: "100%" }}
+                    onChange={(e) => section("intro", { monogram_x: Number(e.target.value) || undefined })}
+                    onPointerUp={replay} onKeyUp={replay} />
+                </label>
+                <p className="adm-hint">Si tu monograma se ve cargado hacia un lado, muévelo un poco hacia el otro. Al soltar el control se reproduce la entrada en la vista previa.</p>
+                {x !== 0 && <button type="button" className="adm-link" onClick={() => section("intro", { monogram_x: undefined })}>Centrar</button>}
+              </div>
+            );
+          })()}
           <p className="adm-hint"><b>Video de fondo</b> (opcional): un MP4 corto, sin sonido, que se repite detrás del monograma. El monograma y los textos pasan a blanco. Si el dispositivo no lo reproduce, se ve su primer cuadro.</p>
           <VideoField eventId={eventId} video={c.intro?.video} poster={c.intro?.poster} onChange={(patch) => section("intro", patch)} />
           <div className="adm-grid">
@@ -614,10 +631,24 @@ export function Editor({ eventId, eventType, initial, publicPath, isPublished }:
           <Text label="Mensaje" rows={3} max={800} value={gifts.body} onChange={(body) => section("gifts", { body })} />
           <p className="adm-hint"><b>Foto de fondo de la sección</b> (opcional). Solo la muestra la plantilla Retrato; mejor una foto horizontal. Se oscurece un poco para que el texto se lea.</p>
           <PhotoField eventId={eventId} path={c.gifts?.image} alt="Foto de la mesa de regalos" onChange={(image) => section("gifts", { image })} />
-          <div className="adm-grid">
-            <Text label="Texto del botón" max={60} value={gifts.button_label} onChange={(button_label) => section("gifts", { button_label })} />
-            <Text label="Enlace (https://…)" type="url" max={500} value={c.gifts?.url ?? ""} onChange={(url) => section("gifts", { url })} />
-          </div>
+          <fieldset className="gf-mode">
+            <legend>¿A dónde lleva el botón?</legend>
+            <label className="adm-check"><input type="radio" name="gifts-mode" checked={giftMode === "sayless"} onChange={() => section("gifts", { mode: "sayless" })} /> Mi mesa de regalos de SayLess (catálogo con carrito y pago)</label>
+            <label className="adm-check"><input type="radio" name="gifts-mode" checked={giftMode === "external"} onChange={() => section("gifts", { mode: "external" })} /> Una mesa de regalos externa (Liverpool, Amazon, etc.)</label>
+          </fieldset>
+          <Text label="Texto del botón" max={60} value={gifts.button_label} onChange={(button_label) => section("gifts", { button_label })} />
+          {giftMode === "external" ? (
+            <Text label="Enlace de la mesa externa (https://…)" type="url" max={500} value={c.gifts?.url ?? ""} onChange={(url) => section("gifts", { url })} />
+          ) : (
+            <>
+              <p className="adm-hint">
+                Los regalos (con foto, precio, cantidad y categoría) se administran en su propia página. El botón lleva a tu mesa
+                (<code>/tu-direccion/regalos</code>), donde el invitado los agrega al carrito y paga con tarjeta, OXXO o SPEI.
+                {!hasGiftCatalog && " Aún no hay regalos: el botón no aparece hasta que agregues el primero."}
+              </p>
+              <Link className="adm-btn adm-ghost" href={`/app/${eventId}/regalos`}>Administrar regalos →</Link>
+            </>
+          )}
         </Panel>
 
         <Panel title="Trivia de los novios" enabled={!!trivia.enabled} onToggle={toggle("trivia")}>
@@ -655,6 +686,7 @@ export function Editor({ eventId, eventType, initial, publicPath, isPublished }:
         </Panel>
 
         <Panel title="Preguntas frecuentes" enabled={faq.enabled} onToggle={toggle("faq")}>
+          <p className="adm-hint">En una respuesta, escribe <code>{"{fecha_limite}"}</code> y se cambia sola por la fecha límite para confirmar (se edita en «Datos del evento»).</p>
           <List items={faq.items} max={20} addLabel="Agregar pregunta" onChange={(items) => section("faq", { items })}
             blank={{ q: "", a: "" }}
             render={(f, patch) => (

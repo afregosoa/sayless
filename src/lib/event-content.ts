@@ -57,6 +57,7 @@ export const contentSchema = z.object({
   }).optional(),
   gifts: z.object({
     enabled: flag, body: str(800), button_label: str(60), url: httpUrl.optional(),
+    mode: z.enum(["sayless", "external"]).optional(), // a dónde lleva el botón: mesa de SayLess o enlace externo (sin valor: el catálogo si lo hay, si no el enlace)
     image: mediaPath.optional(), // foto de fondo de la sección (solo la usan algunas plantillas)
   }).optional(),
   lodging: z.object({
@@ -71,6 +72,7 @@ export const contentSchema = z.object({
   intro: z.object({
     enabled: z.boolean().default(false),
     monogram: mediaPath.optional(), // mejor PNG con fondo transparente y trazo oscuro
+    monogram_x: z.number().int().min(-10).max(10).optional(), // ajuste óptico: % del ancho del monograma hacia la derecha (+) o la izquierda (−)
     video: videoPath.optional(),    // video de fondo (MP4 corto, sin sonido, en bucle)
     poster: mediaPath.optional(),   // primer cuadro del video: se ve mientras carga o si el dispositivo no lo reproduce
     phrase: str(80),

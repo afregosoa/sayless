@@ -8,13 +8,14 @@ import { dietText } from "@/lib/diet";
 import type { CalendarData } from "@/lib/calendar";
 import type { Guest } from "@/lib/rsvp-schema";
 
-type Person = { id: string; name: string; attending: boolean; diet: string[]; allergies: string };
+type Person = { id: string; name: string; locked: boolean; attending: boolean; diet: string[]; allergies: string };
 
 // Con una sola persona, el nombre de la invitación suele ser el suyo: se propone para ahorrar un paso.
 function initialPeople(g: Guest): Person[] {
   return g.members.map((m) => ({
     id: m.id,
     name: m.name ?? (g.passes === 1 ? g.name : ""),
+    locked: !!m.locked && !!m.name,
     attending: m.attending ?? true,
     diet: m.diet ?? [],
     allergies: m.allergies ?? "",
@@ -78,7 +79,7 @@ export function Rsvp({ slug, initialCode, initialGuest, calendar, deadlineLabel,
     // "No podremos" = nadie de la invitación asiste.
     const answers = people.map((p) => ({ ...p, attending: attending && p.attending }));
     if (attending && !answers.some((p) => p.attending)) {
-      setError("Marca al menos a una persona que asistirá, o elige “No podremos”.");
+      setError(`Marca al menos a una persona que asistirá, o elige “${guest.passes === 1 ? "No podré" : "No podremos"}”.`);
       return;
     }
     if (answers.some((p) => p.attending && !p.name.trim())) {
@@ -97,7 +98,7 @@ export function Rsvp({ slug, initialCode, initialGuest, calendar, deadlineLabel,
         attending,
         confirmedCount: answers.filter((p) => p.attending).length,
         message,
-        members: answers.map((p) => ({ id: p.id, name: p.name.trim() || null, attending: p.attending, diet: p.diet, allergies: p.allergies.trim() || null })),
+        members: answers.map((p) => ({ id: p.id, name: p.name.trim() || null, locked: p.locked, attending: p.attending, diet: p.diet, allergies: p.allergies.trim() || null })),
       });
       setStep("done");
       setTimeout(() => doneRef.current?.focus(), 0);
@@ -152,13 +153,13 @@ export function Rsvp({ slug, initialCode, initialGuest, calendar, deadlineLabel,
           </p>
         </div>
         <fieldset>
-          <legend>¿Nos acompañan?</legend>
+          <legend>{guest.passes === 1 ? "¿Nos acompañas?" : "¿Nos acompañan?"}</legend>
           <div className="choice">
             <button type="button" aria-pressed={attending} onClick={() => setAttending(true)}>
-              Sí, ahí estaremos
+              {guest.passes === 1 ? "Sí, ahí estaré" : "Sí, ahí estaremos"}
             </button>
             <button type="button" aria-pressed={!attending} onClick={() => setAttending(false)}>
-              No podremos
+              {guest.passes === 1 ? "No podré" : "No podremos"}
             </button>
           </div>
         </fieldset>
@@ -183,6 +184,8 @@ export function Rsvp({ slug, initialCode, initialGuest, calendar, deadlineLabel,
                     placeholder={`Nombre de la persona ${i + 1}`}
                     maxLength={80}
                     value={p.name}
+                    readOnly={p.locked}
+                    aria-readonly={p.locked || undefined}
                     onChange={(e) => setPeople(people.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))}
                   />
                 </div>

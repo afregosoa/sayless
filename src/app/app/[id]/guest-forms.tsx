@@ -19,13 +19,15 @@ export function AddGuestForm({ eventId }: { eventId: string }) {
       <h2>Agregar invitado</h2>
       <input type="hidden" name="eventId" value={eventId} />
       <div className="adm-grid">
-        <label>Nombre de la invitación<input name="name" required maxLength={100} placeholder="Familia Pérez" /></label>
-        <label>Pases<input name="passes" type="number" min={1} max={10} defaultValue={1} required /></label>
+        <label>Título de la invitación (opcional)
+          <input name="name" maxLength={100} placeholder="Familia Pérez" />
+          <small className="adm-hint">Así aparece en tu lista y en el saludo. Si lo dejas vacío, se usan los nombres de los invitados.</small>
+        </label>
         <label>Teléfono (opcional)<input name="phone" inputMode="tel" maxLength={30} placeholder="+52 312 123 4567" /></label>
       </div>
-      <label>Nombres de las personas (opcional)
-        <textarea name="names" rows={2} maxLength={800} placeholder="Ana, Luis, Sofía, Mateo" />
-        <small className="adm-hint">Separados por coma. Los que no escribas, los completa cada invitado al confirmar.</small>
+      <label>Invitados
+        <textarea name="names" rows={2} maxLength={800} required placeholder="Ana, Luis, Sofía, Mateo" />
+        <small className="adm-hint">Todas las personas de la invitación, separadas por coma (o una por línea). Uno solo o varios: los pases son tantos como nombres, hasta 10.</small>
       </label>
       <Status state={state} />
       <button className="adm-btn" disabled={pending}>{pending ? "Guardando…" : "Agregar"}</button>

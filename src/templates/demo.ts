@@ -84,4 +84,4 @@ export function demoEvent(id: TemplateId): PublicEvent {
 }
 // (el contenido se exporta para que el catálogo pueda mostrar los mismos textos)
 export const demoContent = content;
-export const demoCalendarFor = (id: string) => buildCalendarData({ id, title: "Ana & Luis", eventDate: DATE, midnightUtc: Date.UTC(2027, 5, 12, 6), content });
+export const demoCalendarFor = (id: string) => buildCalendarData({ id, title: "Boda Ana & Luis", eventDate: DATE, midnightUtc: Date.UTC(2027, 5, 12, 6), content });

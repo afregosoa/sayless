@@ -221,6 +221,7 @@ async function AdminContent({
           <Link className="adm-btn" href={`/app/${event.id}/editar`}>Editar invitación</Link>
           <Link className="adm-btn adm-ghost" href={`/app/${event.id}/mesas`}>Mesas</Link>
           <Link className="adm-btn adm-ghost" href={`/app/${event.id}/recordatorios`}>Recordatorios</Link>
+          <Link className="adm-btn adm-ghost" href={`/app/${event.id}/regalos`}>Regalos</Link>
           {/* Descarga de archivo (route handler): debe ser un <a>, no navegación de cliente */}
           <a className="adm-btn adm-ghost" href={`/app/${event.id}/export`}>Exportar CSV</a>
           <a className="adm-btn adm-ghost" href={`/app/${event.id}/export?por=persona`}>CSV por persona</a>
