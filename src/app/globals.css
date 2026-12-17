@@ -678,12 +678,14 @@ details.person-diet>summary em,details.adm-diet>summary em{font-family:var(--bod
 .gf{display:flex;flex-direction:column;gap:14px}
 .gf-bar,.gf-tools,.gf-bulk,.gf-draft-head,.gf-draft-foot{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
 .gf-tools input[type=search]{flex:1;min-width:180px;padding:10px 12px;border:1px solid var(--line);background:transparent;color:var(--ink);font:inherit}
-.gf-all{display:flex;align-items:center;gap:6px;font-size:14px}
+.gf-all{flex-direction:row!important;align-items:center;gap:6px!important;font-size:14px;white-space:nowrap}
+.gf-tools .adm-select{width:auto;min-width:180px}
 .gf-bulk{padding:10px 12px;border:1px solid var(--line);background:var(--card)}
 .gf-thumb{display:block;flex:none;object-fit:cover;background:var(--card);border:1px solid var(--line)}
 .gf-thumb-empty{display:inline-block}
 .gf-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
-.gf-list li{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.gf-list li{display:flex;align-items:center;justify-content:flex-start;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.gf-list li>input[type=checkbox]{width:18px;height:18px}
 .gf-hidden{opacity:.55}
 .gf-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 .gf-main b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -699,6 +701,7 @@ details.person-diet>summary em,details.adm-diet>summary em{font-family:var(--bod
 .gf-photo{display:flex;align-items:center;gap:14px}
 .gf-check{flex-direction:row!important;align-items:center;gap:8px!important}
 .gf-form{gap:12px}
+.admin input[type=checkbox]{width:auto;padding:0;flex:none;margin:0}
 @media (max-width:720px){
   .gf-draft{grid-template-columns:48px 1fr 32px}
   .gf-draft input[aria-label=Precio],.gf-draft input[aria-label=Cantidad],.gf-draft input[aria-label=Categoría],.gf-state{grid-column:2 / 3}

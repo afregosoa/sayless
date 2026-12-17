@@ -224,10 +224,18 @@
 /* ── Mesa de regalos (catálogo de experiencias) ── */
 .rt-gifts{margin-top:28px;text-align:center}
 .rt-gift-banner{margin:0 auto 22px;max-width:30em;padding:14px 16px;border:1px solid var(--accent);background:var(--card);color:var(--ink);font-family:var(--tpl-story-body,var(--tpl-body,var(--body))),sans-serif;font-weight:300;font-size:15px;line-height:1.5}
-.rt-gift-grid{list-style:none;margin:0 auto;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:16px;max-width:760px}
+.rt-gift-grid{list-style:none;margin:0 auto;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;max-width:760px}
 .rt-gift{display:flex;flex-direction:column;align-items:center;gap:8px;padding:0 0 22px;border:1px solid var(--line);background:var(--card);color:var(--ink);overflow:hidden}
-.rt-gift-img{width:100%;height:auto;aspect-ratio:3/2;object-fit:cover;margin-bottom:10px}
+.rt-gift-img{width:100%;height:auto;aspect-ratio:1/1;object-fit:contain;padding:10px;box-sizing:border-box;margin-bottom:10px}
 .rt-gift:not(:has(.rt-gift-img)){padding-top:22px}
+@media (max-width:560px){
+.rt-gift{padding-bottom:16px}
+.rt-gift h3{padding:0 10px;font-size:18px}
+.rt-gift-desc{padding:0 10px;font-size:13px}
+.rt-gift-price{font-size:18px}
+.rt-gift-add{padding:0 14px}
+.rt-gift-qty button{width:38px}
+}
 .rt-gift h3{margin:0;padding:0 16px;font-family:var(--tpl-names,var(--tpl-display,var(--display))),serif;font-weight:400;font-size:clamp(22px,6vw,26px);line-height:1.2;color:var(--ink)}
 .rt-gift-desc{margin:0;padding:0 18px;font-family:var(--tpl-story-body,var(--tpl-body,var(--body))),sans-serif;font-weight:100;font-size:15px;line-height:1.55;color:var(--ink)}
 .rt-gift-price{margin:2px 0 6px;font-family:var(--tpl-date,var(--tpl-names,var(--tpl-body,var(--body)))),sans-serif;font-size:20px;color:var(--ink)}
@@ -241,7 +249,13 @@
 .rt-gift-qty button{width:44px;height:44px;border:0;background:transparent;color:var(--ink);font:inherit;font-size:20px;line-height:1;cursor:pointer}
 .rt-gift-qty button:disabled{opacity:.35;cursor:not-allowed}
 .rt-gift-qty output{min-width:28px;text-align:center;font-size:16px;color:var(--ink)}
-.rt-cart{margin:28px auto 0;max-width:30em;padding:22px 18px;border:1px solid var(--line);background:var(--card);color:var(--ink);text-align:left}
+.rt-cartbar{position:fixed;left:0;right:0;bottom:0;z-index:40;display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:720px;margin:0 auto;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:var(--paper);color:var(--ink);border:1px solid var(--accent);border-bottom:0;box-shadow:0 -6px 20px rgba(0,0,0,.12);font-family:var(--tpl-story-body,var(--tpl-body,var(--body))),sans-serif;font-size:15px;animation:rt-cartbar-in .25s ease-out}
+.rt-cartbar-info{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rt-cartbar.is-flash{background:var(--card)}
+.rt-cartbar-go{flex:none;min-height:44px;padding:0 22px;border:1px solid var(--ink);border-radius:999px;background:var(--ink);color:var(--paper);font:inherit;font-size:11px;font-weight:500;letter-spacing:.2em;text-transform:uppercase;cursor:pointer}
+@keyframes rt-cartbar-in{from{transform:translateY(100%)}to{transform:none}}
+@media (prefers-reduced-motion:reduce){.rt-cartbar{animation:none}}
+.rt-cart{scroll-margin-block:80px;margin:28px auto 0;max-width:30em;padding:22px 18px;border:1px solid var(--line);background:var(--card);color:var(--ink);text-align:left}
 .rt-cart .rt-label{margin-bottom:12px;text-align:center}
 .rt-cart ul{list-style:none;margin:0;padding:0}
 .rt-cart li,.rt-cart-total{display:flex;justify-content:space-between;gap:14px;padding:8px 0;border-bottom:1px solid var(--line);font-family:var(--tpl-story-body,var(--tpl-body,var(--body))),sans-serif;font-weight:300;font-size:16px}
@@ -253,7 +267,7 @@
 .rt-cart-note{margin:12px 0 0;text-align:center;font-size:12px;color:var(--muted)}
 
 /* Página propia de la mesa de regalos (/<evento>/regalos) */
-.rt-gifts-page{padding-block:56px 72px}
+.rt-gifts-page{padding-block:56px 140px}
 .rt-gifts-title{margin:0 0 18px;font-family:var(--tpl-names,var(--tpl-script,var(--tpl-display))),cursive;font-weight:400;text-transform:uppercase;font-size:clamp(36px,9vw,56px);line-height:1.1;color:var(--ink)}
 .rt-gifts-page .rt-gifts{margin-top:30px}
 .rt-gifts-back{margin:44px 0 0}

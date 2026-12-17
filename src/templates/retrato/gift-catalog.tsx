@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createGiftCheckout, getGiftAvailability } from "@/app/gift-actions";
 import { MAX_LINE_QTY, money } from "@/lib/gifts";
 
@@ -43,6 +43,13 @@ export function GiftCatalog({ items, slug, live }: { items: Item[]; slug: string
   const [busy, setBusy] = useState(false);
   const [cat, setCat] = useState("");
   const [query, setQuery] = useState("");
+  const [flash, setFlash] = useState<string | null>(null); // "Agregado ✓" en la barra
+  const [cartSeen, setCartSeen] = useState(false); // el resumen ya está a la vista: la barra sobra
+  const flashTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const cartEl = useRef<HTMLDivElement | null>(null);
+  const cartRef = (el: HTMLDivElement | null) => {
+    cartEl.current = el;
+  };
 
   // Filtros: por categoría (si hay al menos dos) y búsqueda por nombre (si el catálogo es largo).
   const categories = useMemo(() => [...new Set(items.map((i) => i.category.trim()).filter(Boolean))], [items]);
@@ -61,8 +68,26 @@ export function GiftCatalog({ items, slug, live }: { items: Item[]; slug: string
   const lines = items.filter((it) => (cart[it.id] ?? 0) > 0).map((it) => ({ it, qty: Math.min(cart[it.id], left(it), MAX_LINE_QTY) })).filter((l) => l.qty > 0);
   const total = lines.reduce((n, l) => n + l.it.price * l.qty, 0);
 
+  // La barra fija se oculta cuando el resumen del carrito ya se ve en pantalla.
+  const hasLines = lines.length > 0;
+  useEffect(() => {
+    const el = cartEl.current;
+    if (!hasLines || !el || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(([e]) => setCartSeen(e.isIntersecting), { threshold: 0.2 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [hasLines]);
+  useEffect(() => () => { if (flashTimer.current) clearTimeout(flashTimer.current); }, []);
+
+  const goToCart = () => cartEl.current?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" });
+
   const set = (it: Item, qty: number) => {
     setError(null);
+    if (qty > (cart[it.id] ?? 0)) {
+      setFlash(it.name);
+      if (flashTimer.current) clearTimeout(flashTimer.current);
+      flashTimer.current = setTimeout(() => setFlash(null), 1800);
+    }
     const next = { ...cart };
     if (qty <= 0) delete next[it.id]; else next[it.id] = Math.min(qty, left(it), MAX_LINE_QTY);
     setCart(next);
@@ -119,7 +144,7 @@ export function GiftCatalog({ items, slug, live }: { items: Item[]; slug: string
       </ul>
 
       {lines.length > 0 && (
-        <div className="rt-cart" aria-live="polite">
+        <div className="rt-cart" ref={cartRef} id="tu-regalo">
           <p className="rt-label">Tu regalo</p>
           <ul>
             {lines.map((l) => <li key={l.it.id}><span>{l.qty} × {l.it.name}</span><span>{money(l.it.price * l.qty)}</span></li>)}
@@ -136,6 +161,15 @@ export function GiftCatalog({ items, slug, live }: { items: Item[]; slug: string
             {busy ? "Abriendo el pago…" : `Pagar ${money(total)}`}
           </button>
           <p className="rt-cart-note">{live ? "Pagas de forma segura con tarjeta, OXXO o transferencia SPEI." : "Vista de muestra: el pago está desactivado."}</p>
+        </div>
+      )}
+
+      {hasLines && !cartSeen && (
+        <div className={`rt-cartbar${flash ? " is-flash" : ""}`} role="region" aria-label="Tu regalo">
+          <span className="rt-cartbar-info" aria-live="polite">
+            {flash ? <>✓ Agregado: {flash}</> : <>{lines.reduce((n, l) => n + l.qty, 0)} {lines.reduce((n, l) => n + l.qty, 0) === 1 ? "regalo" : "regalos"} · <b>{money(total)}</b></>}
+          </span>
+          <button type="button" className="rt-cartbar-go" onClick={goToCart}>Ir a pagar</button>
         </div>
       )}
     </div>
