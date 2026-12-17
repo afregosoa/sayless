@@ -29,7 +29,7 @@ function Block({ n, title, id, children, tone }: { n: string; title: React.React
 export function Moderno({ event, code, guest, preview }: TemplateProps) {
   const c = event.content;
   const title = flatTitle(event);
-  const gift = giftsLink(event);
+  const gift = giftsLink(event, code);
   const photo = heroImage(event);
   const photos = galleryImages(event);
   const short = title.replace(/\s+/g, " ").split(/\s*&\s*|\s+y\s+/i).map((n) => n.trim().charAt(0).toUpperCase()).join("&") || title;

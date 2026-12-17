@@ -41,9 +41,11 @@ export const mapsHref = (query: string) =>
   mapsLink(query) ?? `https://www.google.com/maps/search/?${new URLSearchParams({ api: "1", query })}`;
 
 /** Dónde lleva el botón de la mesa de regalos: la página propia del evento si tiene catálogo; si no, el enlace externo que puso el cliente. */
-export function giftsLink(event: TemplateProps["event"]): { href: string; external: boolean } | null {
+export const GUEST_CODE = /^[A-Za-z0-9]{4,20}$/;
+/** Con el código del invitado, la mesa de regalos recuerda a qué invitación regresar. */
+export function giftsLink(event: TemplateProps["event"], code?: string): { href: string; external: boolean } | null {
   const g = event.content.gifts;
-  const own = !event.demo && event.giftCatalog ? { href: `/${event.slug}/regalos`, external: false } : null;
+  const own = !event.demo && event.giftCatalog ? { href: `/${event.slug}/regalos${code && GUEST_CODE.test(code) ? `?i=${code}` : ""}`, external: false } : null;
   const ext = g?.url ? { href: g.url, external: true } : null;
   if (g?.mode === "sayless") return own;
   if (g?.mode === "external") return ext;

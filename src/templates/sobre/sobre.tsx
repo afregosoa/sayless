@@ -36,7 +36,7 @@ const initials = (title: string) =>
 export function Sobre({ event, code, guest, preview }: TemplateProps) {
   const c = event.content;
   const title = flatTitle(event);
-  const gift = giftsLink(event);
+  const gift = giftsLink(event, code);
   const photo = heroImage(event);
   const photos = galleryImages(event);
   const hasMusic = !!c.music?.enabled && !!c.music.path;

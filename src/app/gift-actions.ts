@@ -16,6 +16,7 @@ const WINDOW_SECONDS = 600;
 
 const cartSchema = z.object({
   slug: z.string().min(3).max(60),
+  code: z.string().regex(/^[A-Za-z0-9]{4,20}$/).optional(), // invitado que compra: para regresar a su invitación
   lines: z.array(z.object({ id: z.string().regex(/^[0-9a-f-]{36}$/), qty: z.number().int().min(1).max(MAX_LINE_QTY) })).min(1).max(MAX_CART_LINES),
   name: z.string().trim().max(80),
   message: z.string().trim().max(300),
@@ -42,7 +43,7 @@ export async function getGiftAvailability(slug: string): Promise<Record<string, 
 export async function createGiftCheckout(input: unknown): Promise<GiftResult> {
   const parsed = cartSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: "Revisa tu carrito." };
-  const { slug, lines, name, message } = parsed.data;
+  const { slug, code, lines, name, message } = parsed.data;
 
   const event = await getPublicEvent(slug);
   if (!event || (event.status !== "published" && event.status !== "closed") || event.demo) {
@@ -103,8 +104,8 @@ export async function createGiftCheckout(input: unknown): Promise<GiftResult> {
     locale: "es-419" as const,
     customer_creation: "always" as const,
     expires_at: Math.floor(Date.now() / 1000) + 24 * 3600,
-    success_url: `${base}/${event.slug}/regalos?regalo=ok`,
-    cancel_url: `${base}/${event.slug}/regalos?regalo=cancelado`,
+    success_url: `${base}/${event.slug}/regalos?regalo=ok${code ? `&i=${code}` : ""}`,
+    cancel_url: `${base}/${event.slug}/regalos?regalo=cancelado${code ? `&i=${code}` : ""}`,
   };
 
   let url: string | null = null;
