@@ -6,6 +6,15 @@ import type { TemplateProps } from "./types";
 /** ¿La sección existe y está activada? */
 export const on = <T extends { enabled: boolean }>(section: T | undefined): section is T => !!section && section.enabled;
 
+/**
+ * Respuestas de "Preguntas frecuentes": {fecha_limite} se sustituye por la fecha límite para confirmar del evento
+ * (también se reconoce el marcador "[Fecha límite para confirmar]"). Sin fecha definida queda "la fecha que te indiquemos".
+ */
+export function faqText(text: string, deadlineLabel: string | null): string {
+  const date = deadlineLabel ?? "la fecha que te indiquemos";
+  return text.replace(/\{\s*fecha_limite\s*\}|\[\s*fecha\s+l[ií]mit\w*\s+para\s+confirmar\s*\]/gi, () => date);
+}
+
 /** Texto con saltos de línea (\n) -> <br> */
 export function Lines({ text }: { text: string }) {
   return text.split("\n").map((line, i) => (

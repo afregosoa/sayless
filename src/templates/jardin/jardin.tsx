@@ -2,7 +2,7 @@ import Image from "next/image";
 import { AddToCalendar } from "@/components/add-to-calendar";
 import { Countdown } from "@/components/countdown";
 import { Reveal } from "@/components/landing/reveal";
-import { galleryImages, giftsLink, heroImage, Lines, mapsHref, MusicSlot, on, RsvpSlot } from "../shared";
+import { faqText, galleryImages, giftsLink, heroImage, Lines, mapsHref, MusicSlot, on, RsvpSlot } from "../shared";
 import type { TemplateProps } from "../types";
 import "../reset.css";
 import "./jardin.css";
@@ -206,7 +206,7 @@ export function Jardin({ event, code, guest, preview }: TemplateProps) {
               <Heading eyebrow="Por si te lo preguntas" id="faq-h">Preguntas <em>frecuentes</em></Heading>
               <div className="jd-faq-list">
                 {c.faq.items.map((f, i) => (
-                  <details key={i} className="jd-faq"><summary>{f.q}</summary><p>{f.a}</p></details>
+                  <details key={i} className="jd-faq"><summary>{f.q}</summary><p>{faqText(f.a, event.deadlineLabel)}</p></details>
                 ))}
               </div>
             </section>

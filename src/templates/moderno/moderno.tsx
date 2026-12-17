@@ -2,7 +2,7 @@ import Image from "next/image";
 import { AddToCalendar } from "@/components/add-to-calendar";
 import { Countdown } from "@/components/countdown";
 import { Reveal } from "@/components/landing/reveal";
-import { flatTitle, galleryImages, giftsLink, heroImage, Lines, mapsHref, MusicSlot, on, RsvpSlot } from "../shared";
+import { faqText, flatTitle, galleryImages, giftsLink, heroImage, Lines, mapsHref, MusicSlot, on, RsvpSlot } from "../shared";
 import type { TemplateProps } from "../types";
 import "../reset.css";
 import "./moderno.css";
@@ -160,7 +160,7 @@ export function Moderno({ event, code, guest, preview }: TemplateProps) {
         <Block n={num()} title="Preguntas" id="preguntas">
           <div className="md-faq-list">
             {c.faq.items.map((f, i) => (
-              <details key={i} className="md-faq"><summary>{f.q}</summary><p>{f.a}</p></details>
+              <details key={i} className="md-faq"><summary>{f.q}</summary><p>{faqText(f.a, event.deadlineLabel)}</p></details>
             ))}
           </div>
         </Block>

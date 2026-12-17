@@ -3,7 +3,7 @@ import { AddToCalendar } from "@/components/add-to-calendar";
 import { Countdown } from "@/components/countdown";
 import { HeroArt } from "@/components/hero-art";
 import { mediaUrl } from "@/lib/event-content";
-import { giftsLink, Lines, MusicSlot, on, RsvpSlot, mapsHref } from "./shared";
+import { faqText, giftsLink, Lines, MusicSlot, on, RsvpSlot, mapsHref } from "./shared";
 import type { TemplateProps } from "./types";
 
 // Plantilla "Editorial": una sola columna, tipografía clásica y la silueta de los volcanes de Colima.
@@ -175,7 +175,7 @@ export function Editorial({ event, code, guest, preview }: TemplateProps) {
           <h2 id="faq-h">Preguntas <em>frecuentes</em></h2>
           <div>
             {c.faq.items.map((f, i) => (
-              <details key={i}><summary>{f.q}</summary><p>{f.a}</p></details>
+              <details key={i}><summary>{f.q}</summary><p>{faqText(f.a, event.deadlineLabel)}</p></details>
             ))}
           </div>
         </section>

@@ -492,7 +492,7 @@ export function Editor({ eventId, eventType, initial, publicPath, isPublished }:
             <Text label="Fecha del evento" type="date" value={state.eventDate ?? ""} onChange={(v) => setState((s) => ({ ...s, eventDate: v || null }))} />
             <Text label="Fecha límite para confirmar" type="date" value={state.rsvpDeadline ?? ""} onChange={(v) => setState((s) => ({ ...s, rsvpDeadline: v || null }))} />
           </div>
-          <p className="adm-hint">La cuenta regresiva y el botón de calendario usan la fecha del evento.</p>
+          <p className="adm-hint">La cuenta regresiva y el botón de calendario usan la fecha del evento. La fecha límite aparece sobre la confirmación y en las preguntas frecuentes que lleven <code>{"{fecha_limite}"}</code>.</p>
         </Panel>
 
         <Panel title="Portada">
@@ -677,6 +677,7 @@ export function Editor({ eventId, eventType, initial, publicPath, isPublished }:
         </Panel>
 
         <Panel title="Preguntas frecuentes" enabled={faq.enabled} onToggle={toggle("faq")}>
+          <p className="adm-hint">En una respuesta, escribe <code>{"{fecha_limite}"}</code> y se cambia sola por la fecha límite para confirmar (se edita en «Datos del evento»).</p>
           <List items={faq.items} max={20} addLabel="Agregar pregunta" onChange={(items) => section("faq", { items })}
             blank={{ q: "", a: "" }}
             render={(f, patch) => (

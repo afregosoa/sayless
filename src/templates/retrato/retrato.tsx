@@ -5,7 +5,7 @@ import { Reveal } from "@/components/landing/reveal";
 import { mediaUrl, videoUrl } from "@/lib/event-content";
 import { triviaItems } from "@/lib/trivia";
 import { DEFAULT_THEME } from "@/lib/event-starter";
-import { galleryImages, giftsLink, heroImage, Lines, mapsHref, MusicSlot, on, RsvpSlot } from "../shared";
+import { faqText, galleryImages, giftsLink, heroImage, Lines, mapsHref, MusicSlot, on, RsvpSlot } from "../shared";
 import type { TemplateProps } from "../types";
 import "../reset.css";
 import "./retrato.css";
@@ -201,7 +201,7 @@ export function Retrato({ event, code, guest, preview }: TemplateProps) {
         <Section id="preguntas" title="Preguntas">
           <div className="rt-faq-list">
             {c.faq.items.map((f, i) => (
-              <details key={i} className="rt-faq"><summary>{f.q}</summary><p>{f.a}</p></details>
+              <details key={i} className="rt-faq"><summary>{f.q}</summary><p>{faqText(f.a, event.deadlineLabel)}</p></details>
             ))}
           </div>
         </Section>
