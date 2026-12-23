@@ -125,7 +125,7 @@ export function Intro({ monogram, monogramX, names, phrase, button, hasMusic, pr
           // eslint-disable-next-line @next/next/no-img-element
           // El color (blanco sobre video) va en el contenedor y la animación en la imagen: Safari dibuja mal una imagen
           // que anima su "filter" y a la vez tiene otro "filter" fijo, y la deja como un recuadro vacío.
-          ? <span className="rt-intro-monowrap" style={monogramX ? { translate: `${monogramX}% 0` } : undefined}><img className="rt-intro-mono" src={monogram} alt={names} /></span>
+          ? <span key={fallback ? "sin-video" : "video"} className="rt-intro-monowrap" style={monogramX ? { translate: `${monogramX}% 0` } : undefined}><img className="rt-intro-mono" src={monogram} alt={names} /></span>
           : <p className="rt-intro-mono rt-intro-names">{names}</p>}
         {phrase && <p className="rt-intro-phrase">{phrase}</p>}
         <button type="button" className="rt-intro-btn" disabled={!ready} onClick={openIt}>{button}</button>
