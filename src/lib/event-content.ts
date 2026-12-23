@@ -172,9 +172,15 @@ export function mediaUrl(path: string) {
 
 /** Todas las fotos que referencia un contenido (portada + galería). */
 export function mediaPaths(content: EventContent): string[] {
-  return [content.hero.image, ...(content.gallery?.items.map((i) => i.path) ?? [])].filter(
-    (p): p is string => !!p,
-  );
+  // TODOS los campos con foto: al guardar, las fotos que no estén aquí se borran del almacenamiento (ver removeOrphanFiles).
+  return [
+    content.hero.image,
+    ...(content.gallery?.items.map((i) => i.path) ?? []),
+    ...(content.venues?.items.map((i) => i.image) ?? []),
+    content.gifts?.image,
+    content.intro?.monogram,
+    content.intro?.poster,
+  ].filter((p): p is string => !!p);
 }
 
 /** Suma días a una fecha ISO (YYYY-MM-DD) sin problemas de zona horaria. */
