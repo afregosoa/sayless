@@ -207,13 +207,15 @@
 .rt-intro-shade{position:absolute;inset:0;background:linear-gradient(rgba(0,0,0,.35),rgba(0,0,0,.55))}
 .rt-intro-in{position:relative}
 .rt-intro-monowrap{display:block;width:min(86vw,420px)}
-.rt-intro-monowrap .rt-intro-mono{width:100%}
+/* Sin "blur" animado: desenfocar una imagen grande que además lleva un filtro de color es lo que algunos teléfonos no logran dibujar (queda un recuadro vacío). */
+.rt-intro-monowrap .rt-intro-mono{width:100%;animation:rt-intro-mono-in 2.2s ease-out backwards}
 .rt-intro.has-video .rt-intro-monowrap,.rt-intro.is-dark .rt-intro-monowrap{filter:brightness(0) invert(1)}
 .rt-intro.no-video .rt-intro-monowrap{filter:brightness(0)}
 .rt-intro-flash{position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(circle at 50% 42%,#fff 0,rgba(255,255,255,.55) 40%,rgba(255,255,255,0) 75%)}
 .rt-intro[data-phase=opening]{animation:rt-intro-out 1.2s ease-in .5s forwards;pointer-events:none}
 .rt-intro[data-phase=opening] .rt-intro-phrase,.rt-intro[data-phase=opening] .rt-intro-btn{animation:rt-intro-gone .45s ease-in forwards}
 .rt-intro[data-phase=opening] .rt-intro-flash{animation:rt-intro-flash 2s ease-in-out forwards}
+@keyframes rt-intro-mono-in{from{opacity:0;transform:scale(1.08)}to{opacity:1;transform:none}}
 @keyframes rt-intro-focus{from{opacity:0;filter:blur(18px);transform:scale(1.1)}to{opacity:1;filter:none;transform:none}}
 @keyframes rt-intro-up{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 @keyframes rt-intro-ring{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--ink) 35%,transparent)}70%,100%{box-shadow:0 0 0 14px transparent}}

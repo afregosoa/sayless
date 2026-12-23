@@ -27,7 +27,7 @@ export function GiftsPage({ event, items: raw, code }: Pick<TemplateProps, "even
             <Suspense fallback={null}>
               <GiftCatalog slug={event.slug} code={code} live={!event.demo} items={items} />
             </Suspense>
-            <p className="rt-gifts-back"><Link className="rt-link" href={code ? `/${event.slug}/${code}` : `/${event.slug}`}>← Volver a la invitación</Link></p>
+            <p className="rt-gifts-back"><Link className="rt-link" scroll={false} href={code ? `/${event.slug}/${code}` : `/${event.slug}`}>← Volver a la invitación</Link></p>
           </div>
         </main>
       </div>

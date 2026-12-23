@@ -4,6 +4,7 @@ import { InvitationUnavailable } from "./invitation-unavailable";
 import { getPublicEvent, getUnavailableReason } from "@/lib/events";
 import { Invitation } from "./invitation";
 import { OpenBeacon } from "./open-beacon";
+import { ReturnPosition } from "./return-position";
 
 export async function EventPage({ slug, code }: { slug: string; code?: string }) {
   const event = await getPublicEvent(slug);
@@ -20,6 +21,7 @@ export async function EventPage({ slug, code }: { slug: string; code?: string })
   return (
     <>
       <Invitation event={event} code={guest ? code?.toUpperCase() : undefined} guest={guest ?? undefined} />
+      <ReturnPosition slug={event.slug} />
       {guest && code && <OpenBeacon slug={event.slug} code={code} />}
     </>
   );
