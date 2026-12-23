@@ -87,6 +87,16 @@ export function Intro({ monogram, monogramX, names, phrase, button, hasMusic, pr
     return () => window.removeEventListener("message", onMessage);
   }, [preview]);
 
+  // Al volver de la mesa de regalos la invitación se abre donde se quedó: no se repite la entrada.
+  useEffect(() => {
+    const onReturn = () => {
+      document.querySelector(".t-retrato.rt-intro-wait")?.classList.remove("rt-intro-wait");
+      setPhase("open");
+    };
+    window.addEventListener("sayless:return", onReturn);
+    return () => window.removeEventListener("sayless:return", onReturn);
+  }, []);
+
   useEffect(() => {
     if (phase === "open") return;
     const prev = document.body.style.overflow;
