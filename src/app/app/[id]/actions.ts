@@ -82,28 +82,47 @@ export async function importGuests(_prev: FormState, formData: FormData): Promis
   if (!eventId.success) return { error: "Evento inválido." };
 
   let rows = parseCsv(String(formData.get("csv") ?? ""));
-  // Si la primera fila es encabezado (pases no numérico), se omite.
-  if (rows.length && !/^\d+$/.test(rows[0][1] ?? "")) rows = rows.slice(1);
+  // Si la primera fila es encabezado (pases no numérico), se omite. Pases vacíos con nombres en la 4.ª columna es una fila válida.
+  if (rows.length && !/^\d+$/.test(rows[0][1] ?? "") && !(!rows[0][1] && rows[0][3])) rows = rows.slice(1);
   if (!rows.length) return { error: "No hay filas para importar." };
-  if (rows.length > 500) return { error: "Máximo 500 invitados por importación." };
+  if (rows.length > 500) return { error: "Máximo 500 invitaciones por importación." };
 
+  // 4.ª columna (opcional): nombres de las personas separados por ";". Con nombres, los pases salen de cuántos haya.
   const valid: { event_id: string; name: string; passes: number; phone: string | null }[] = [];
+  const peopleOf: string[][] = [];
   const bad: number[] = [];
   rows.forEach((r, i) => {
-    const p = guestSchema.safeParse({ name: r[0], passes: r[1], phone: r[2] || undefined });
-    if (p.success) valid.push({ event_id: eventId.data, name: p.data.name, passes: p.data.passes, phone: p.data.phone ?? null });
-    else bad.push(i + 1);
+    const names = (r[3] ?? "").split(/[\n;]+/).map((n) => n.trim().slice(0, 80)).filter(Boolean);
+    const passes = names.length ? (r[1] && Number(r[1]) !== names.length ? NaN : names.length) : r[1];
+    const p = guestSchema.safeParse({ name: r[0], passes, phone: r[2] || undefined });
+    if (p.success) {
+      valid.push({ event_id: eventId.data, name: p.data.name, passes: p.data.passes, phone: p.data.phone ?? null });
+      peopleOf.push(names);
+    } else bad.push(i + 1);
   });
   if (bad.length) {
-    return { error: `Filas inválidas (nada se importó): ${bad.slice(0, 10).join(", ")}. Formato: nombre, pases, teléfono.` };
+    return { error: `Filas inválidas (nada se importó): ${bad.slice(0, 10).join(", ")}. Formato: título, pases, teléfono, invitados (con ";" entre nombres). Si pones nombres, los pases deben coincidir o dejarse vacíos.` };
   }
 
   const supabase = await supabaseUser();
-  const { error } = await supabase.from("guests").insert(valid);
-  if (error) return { error: "No se pudo importar la lista." };
+  const { data: created, error } = await supabase.from("guests").insert(valid).select("id");
+  if (error || !created) return { error: "No se pudo importar la lista." };
+
+  // La base de datos creó una persona por pase (sin nombre): a las que traen nombre se les pone y quedan fijos.
+  if (peopleOf.some((n) => n.length) && created.length === valid.length) {
+    const { data: members } = await supabase
+      .from("guest_members").select("id, guest_id, position").in("guest_id", created.map((g) => g.id)).order("position");
+    const byGuest = new Map<string, string[]>();
+    (members ?? []).forEach((m) => byGuest.set(m.guest_id, [...(byGuest.get(m.guest_id) ?? []), m.id]));
+    const updates: { id: string; name: string }[] = [];
+    created.forEach((g, i) => (byGuest.get(g.id) ?? []).slice(0, peopleOf[i].length).forEach((id, j) => updates.push({ id, name: peopleOf[i][j] })));
+    for (let i = 0; i < updates.length; i += 25) {
+      await Promise.all(updates.slice(i, i + 25).map((u) => supabase.from("guest_members").update({ name: u.name, name_locked: true }).eq("id", u.id)));
+    }
+  }
 
   revalidatePath(`/app/${eventId.data}`);
-  return { ok: `${valid.length} invitados importados.` };
+  return { ok: `${valid.length} invitaciones importadas.` };
 }
 
 /** Guarda el mensaje de WhatsApp con el que se envían las invitaciones (vacío = el de siempre). */
