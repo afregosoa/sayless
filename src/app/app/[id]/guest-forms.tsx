@@ -78,9 +78,9 @@ export function ImportForm({ eventId }: { eventId: string }) {
     <form ref={ref} action={action} className="adm-card">
       <h2>Importar lista (CSV)</h2>
       <input type="hidden" name="eventId" value={eventId} />
-      <p className="adm-hint">Una fila por invitado: <code>nombre, pases, teléfono</code>. El teléfono es opcional y el encabezado se omite solo.</p>
+      <p className="adm-hint">Una fila por invitación: <code>título, pases, teléfono, invitados</code>. El teléfono y los invitados son opcionales; el encabezado se omite solo. Si pones los invitados (nombres separados por <code>;</code>), los pases salen de cuántos sean y los nombres quedan fijos.</p>
       <input type="file" accept=".csv,text/csv,text/plain" onChange={onFile} />
-      <textarea ref={textRef} name="csv" rows={5} placeholder={"Familia Pérez, 4, +523121234567\nAna y Luis, 2"} required />
+      <textarea ref={textRef} name="csv" rows={5} placeholder={"Familia Pérez, 4, +523121234567\nAna y Luis, , +523121234567, Ana López; Luis Pérez"} required />
       <Status state={state} />
       <button className="adm-btn" disabled={pending}>{pending ? "Importando…" : "Importar"}</button>
     </form>
