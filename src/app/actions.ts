@@ -65,20 +65,21 @@ export async function submitRsvp(
 
   // service_role: el invitado no tiene sesión. Un trigger de la base de datos recalcula attending y confirmed_count.
   const db = supabaseAdmin();
-  const results = await Promise.all(
-    members.map((m) =>
-      db.from("guest_members")
-        .update({
-          // Los nombres bloqueados no se tocan; los demás los escribe el invitado y quedan editables por él.
-          ...(stored.get(m.id)?.locked ? {} : { name: m.name || null }),
-          attending: m.attending,
-          // Solo si el anfitrión activó la pregunta: si no, no se pisa lo que ya hubiera.
-          ...(askDiet ? { diet: m.attending ? m.diet : [], allergies: m.attending ? m.allergies || null : null } : {}),
-        })
-        .eq("id", m.id)
-        .eq("guest_id", guest.id),
-    ),
-  );
+  // Una por una, no en paralelo: cada cambio dispara un trigger que recalcula el resumen de la invitación (attending y confirmed_count).
+  // En paralelo, dos cambios simultáneos no se ven entre sí y el resumen puede quedar con una persona de menos.
+  const results = [];
+  for (const m of members) {
+    results.push(await db.from("guest_members")
+      .update({
+        // Los nombres bloqueados no se tocan; los demás los escribe el invitado y quedan editables por él.
+        ...(stored.get(m.id)?.locked ? {} : { name: m.name || null }),
+        attending: m.attending,
+        // Solo si el anfitrión activó la pregunta: si no, no se pisa lo que ya hubiera.
+        ...(askDiet ? { diet: m.attending ? m.diet : [], allergies: m.attending ? m.allergies || null : null } : {}),
+      })
+      .eq("id", m.id)
+      .eq("guest_id", guest.id));
+  }
   if (results.some((r) => r.error)) return { ok: false, error: "No pudimos guardar tu respuesta. Intenta de nuevo." };
 
   const { error } = await db
